@@ -769,13 +769,12 @@ function plAutoAsk(){const q=st.paq;if(!q||document.hidden||!$('mo').hidden)retu
  const n=Date.now(),since=n-q.S,A=all().filter(x=>x.t!=='r'&&x.e<=q.S),pe=A.length?A[A.length-1].e:0;
  const done=(msg)=>{delete st.paq;save();moX();render();if(msg){flash=msg;setTimeout(()=>{if(flash===msg){flash='';live()}},10000);live()}};
  mo(`<h3>Shift Started for You</h3><p>Your planned shift <b>${esc(jobC(q.j).n)} ${q.s}–${q.e}</b> was due to start at <b>${q.s}</b>, so TachoGuard started it on <b>Other work</b> at ${hm(q.S)}${jobC(q.j).tc===false?' (no tacho)':''}.</p><p>Is that right?</p>
- <button class="tg big fpri" data-k="ok">Yes, I started at ${hm(q.S)}</button>
- ${since>=30*M?`<button class="tg big" data-k="fill">Yes, and fill in what I have done since</button>`:''}
+ ${since>=10*M?`<button class="tg big fpri" data-k="fill">Yes, and tell it what I have done so far</button><button class="tg big" data-k="ok">Yes, I started at ${hm(q.S)}, nothing else yet</button>`:`<button class="tg big fpri" data-k="ok">Yes, I started at ${hm(q.S)}</button>`}
  <div class="tr" style="margin-top:10px"><label>I started at a different time<input type="time" id="pat" value="${hm(q.S)}"></label><button class="tg" data-k="at">Use time</button></div><div class="note bad" id="paerr"></div>
  <button class="tg big" data-k="nw">I am not working this shift</button>
  <p class="note" style="margin-top:8px">Doing something else now, like driving? Tap it on the Today screen after this. You can turn this off in Settings (Start Planned Shifts for Me).</p>`);
  mcb={ok:()=>done('Shift running from '+hm(q.S)+'. Tap Driving, POA or Break when you change.'),
-  fill:()=>{done();if(typeof tkDrops==='function')tkDrops()},
+  fill:()=>{done();if(typeof tkDrops==='function')tkDrops(null,{quick:1})},
   at:()=>{const v=$('pat').value,er=t=>{$('paerr').textContent=t};if(!v){er('Enter the time you started.');return}const x=prevT(v,n);
    if(x<pe){er('That is before your last activity ended ('+hm(pe)+').');return}if(n-x>16*H){er('That is more than 16 hours ago. Check the time.');return}
    /* the start of the shift moves: still on that first Other work, or already on to something else */if(st.active===q.S)st.active=x;else{const f=st.sessions.find(y=>y.s===q.S);if(f&&x<f.e)f.s=x}done('Shift start changed to '+hm(x)+'.')},

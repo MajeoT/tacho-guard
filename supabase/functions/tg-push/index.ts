@@ -80,13 +80,17 @@ async function changeLine(v: string) {
 }
 
 // Tell every phone once when a new version goes live. The first version seen is only recorded, so nobody is told about the one they have.
-async function updateNotice(k: { last_version?: string | null }) {
+// At most one "updated" notification every 6 hours: a new version is still noted straight away, but a day of small releases
+// is one tap on Update now, not a buzz for each.
+async function updateNotice(k: { last_version?: string | null; last_notice?: string | null }) {
   const v = await liveVersion();
   if (!v || v === k.last_version) return 0;
   // claim the change first, so two runs at once cannot both send it
   const q = db.from("tg_push_keys").update({ last_version: v }).eq("id", 1);
   const { data: claimed } = await (k.last_version ? q.eq("last_version", k.last_version) : q.is("last_version", null)).select("id");
   if (!claimed || !claimed.length || !k.last_version) return 0;
+  if (k.last_notice && Date.now() - new Date(k.last_notice).getTime() < 6 * 3600e3) return 0;
+  await db.from("tg_push_keys").update({ last_notice: new Date().toISOString() }).eq("id", 1);
   const { data: subs } = await db.from("tg_push_subs").select("user_id");
   const users = [...new Set((subs || []).map((s) => s.user_id as string))];
   if (!users.length) return 0;
@@ -123,12 +127,20 @@ Deno.serve(async (req) => {
       const from = new Date(now.getTime() - 30 * 60000).toISOString(); // anything older than 30 minutes is stale, so it is never sent late
       const { data: due } = await db.from("tg_reminders").select("user_id,key,title,body").is("sent_at", null).lte("fire_at", now.toISOString()).gte("fire_at", from).limit(200);
       let sent = 0;
+      // claim each one first, so an overlapping run cannot send it twice; then one notification per driver for everything due
+      // this minute (a break warning and a working limit warning together are one buzz, not two)
+      const mine = new Map<string, { key: string; title: string; body: string }[]>();
       for (const r of due || []) {
-        // claim it first, so an overlapping run cannot send it twice
         const { data: claimed } = await db.from("tg_reminders").update({ sent_at: now.toISOString() }).eq("user_id", r.user_id).eq("key", r.key).is("sent_at", null).select("key");
         if (!claimed || !claimed.length) continue;
-        await sendTo(r.user_id, { title: r.title, body: r.body, tag: "tg-" + r.key });
-        sent++;
+        const l = mine.get(r.user_id) || [];
+        l.push({ key: r.key, title: r.title, body: r.body });
+        mine.set(r.user_id, l);
+      }
+      for (const [uid, l] of mine) {
+        const one = l.length === 1;
+        await sendTo(uid, { title: one ? l[0].title : "TachoGuard", body: l.map((x) => x.body).join("\n"), tag: one ? "tg-" + l[0].key : "tg-" + Math.floor(now.getTime() / 60000) });
+        sent += l.length;
       }
       // tidy up: reminders over a day old
       await db.from("tg_reminders").delete().lt("fire_at", new Date(now.getTime() - 864e5).toISOString());

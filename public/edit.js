@@ -62,6 +62,17 @@ function seSetShiftEnd(ts){const mx=seMaxEnd();if(ts>mx)ts=mx;const B=SE.B,S=seS
 function seSetLen(i,dm){const B=SE.B,d=Math.round(dm)*M;if(d>0){let got=0;const order=[];for(let k=i+1;k<B.length;k++)order.push(k);for(let k=i-1;k>=0;k--)order.push(k);
   order.forEach(k=>{if(got>=d)return;const t=Math.min(d-got,B[k].len-seMin);if(t>0){B[k].len-=t;got+=t}});if(got>0){B[i].len+=got;SE.dirty=true}}
  else if(d<0){const take=Math.min(-d,B[i].len-seMin);if(take<=0)return;const to=i<B.length-1?i+1:i-1;if(to<0)return;B[to].len+=take;B[i].len-=take;SE.dirty=true}}
+/* move entry i (a break, say) later (+) or earlier (-) by dm minutes: the entries on either side give and take the time, and
+   when the move is longer than the entry it passes, it hops over it. Its own length does not change. Returns where it ended up. */
+function seShiftBlock(i,dm){const B=SE.B;let d=Math.round(Math.abs(dm))*M,k=i;const dir=dm>0?1:-1;if(!d||B[k].run)return i;
+ for(let g=0;g<30&&d>=seMin;g++){const nx=B[k+dir],pv=B[k-dir];if(!nx||!pv||(dir>0&&nx.run&&d>=nx.len))break;
+  if(d<nx.len-seMin+1&&nx.len-d>=seMin){nx.len-=d;pv.len+=d;d=0;SE.dirty=true;break}
+  /* hop over the whole entry: it swaps places with the break, and what is left of the move carries on */
+  const nl=nx.len;B[k+dir]=B[k];B[k]=nx;k+=dir;d-=nl;SE.dirty=true}
+ return k}
+/* the running entry stops where a break began, and the break runs on from there to now */
+function seBreakNow(ts){const run=seRun();if(!run||run.t==='r')return;const S=seStarts(),i=SE.B.length-1,s=S[i],n=Date.now();ts=Math.max(s+seMin,Math.min(n,ts));
+ run.len=ts-s;run.run=false;SE.B.push({t:'r',len:Math.max(seMin,n-ts),o:{},run:true});SE.dirty=true;SE.open=null;SE.bd=null}
 /* delete row i: the row before (or after) takes its time; move a row: the times follow, the shift keeps its length */
 function seDel(i){const B=SE.B;if(B.length<2||B[i].run)return;const b=B[i];if(i>0)B[i-1].len+=b.len;else{B[1].len+=b.len}B.splice(i,1);SE.open=null;SE.dirty=true}
 function seMove(i,j){const B=SE.B,last=seRun()?B.length-2:B.length-1;if(B[i].run)return;j=Math.max(0,Math.min(last,j));if(i===j)return;const[b]=B.splice(i,1);B.splice(j,0,b);if(SE.open===i)SE.open=j;SE.dirty=true}
@@ -119,22 +130,26 @@ function sePanel(){const P=SE.pan,/* the choices follow the job of the entry bei
  <button type="button" class="tg big sespb" data-sk="pp:add">＋ Add another piece</button>
  ${C?seDiff([x],C.parts,x.s,x.e):'<div class="note bad">The pieces are longer than the entry. Make one shorter.</div>'}
  <div class="sebtn"><button type="button" class="tg big fpri" data-sk="pp:go"${C?'':' disabled'}>Split it</button><button type="button" class="tg big" data-sk="pp:x">Back</button></div></div>`}
+/* while the shift is still running and you are not on a break: are you on one now, and when did it start? */
+function seBrk(run){if(!run||run.t==='r'||SE.mode==='end')return '';const mins=[0,5,10,15,30,45].filter(m=>m===0||m*M<run.len-M);
+ return `<div class="sebk"><b>🛏 On a break right now?</b><span class="note">Tell it when it started and it goes in your log. Tap End shift or add the other things you did after.</span><div class="fchips fsm">${mins.map(m=>`<button type="button" class="fchip" data-sk="bn:${m}">${m?m+' min ago':'Just now'}</button>`).join('')}</div><div class="tr" style="margin-top:6px"><label>Or it started at<input type="time" data-se="bnt"></label><button type="button" class="tg" data-sk="bnt:0">Use time</button></div></div>`}
 function seDraw(){const el=$('sed');if(!el||!SE)return;const S=seStarts(),E=seEntries(),end=seEnd(),run=seRun(),day=t=>sod(t)===sod(SE.S)?hm(t):hm(t)+' (+'+Math.round((sod(t)-sod(SE.S))/864e5)+')';
  const top=`<div class="setop"><button type="button" class="tg" data-sk="close">✕ Close</button><div><b>${SE.mode==='end'?'End Shift':'Edit Shift'}</b><div class="note">${new Date(SE.S).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</div></div></div>`;
  if(SE.pan){el.innerHTML=`<div class="sew">${top}${sePanel()}</div>`;return}
  /* a change-over: the time between two entries (or the start or end of the shift), and the box to move it */
- const bd=(k,lab)=>{const t=seBdTime(k),op=SE.bd===k,was=op&&SE.bd0!=null&&Math.abs(SE.bd0-t)>=M?` (was ${hm(SE.bd0)})`:'';
+ const bd=(k,lab)=>{if(typeof k==='number'&&k>=0&&!lab)lab=`${SEI[SE.B[k].t]} ${SEN[SE.B[k].t]} → ${SEI[SE.B[k+1].t]} ${SEN[SE.B[k+1].t]}`;const t=seBdTime(k),op=SE.bd===k,was=op&&SE.bd0!=null&&Math.abs(SE.bd0-t)>=M?` (was ${hm(SE.bd0)})`:'';
   const what=k===-1?`The shift starts at <b>${hm(t)}</b>${was}. The first entry follows; nothing else moves.`:k==='end'?`The shift ends at <b>${hm(t)}</b>${was}. The last entry follows; nothing else moves.`:`${SEI[SE.B[k].t]} ${SEN[SE.B[k].t]} ends and ${SEI[SE.B[k+1].t]} ${SEN[SE.B[k+1].t]} starts at <b>${hm(t)}</b>${was}. Nothing else moves.`;
-  return `<button type="button" class="sebd${op?' op':''}" data-sk="bd:${k}" aria-expanded="${op}"><span>${lab||''}</span><b>${day(t)}</b><span class="sebdi">${op?'▴':'✎'}</span></button>${op?`<div class="sebs">${seStepBtns('bm:'+k,[-15,-5,-1,1,5,15])}<div class="tr"><label>Or type the time<input type="time" data-se="bd:${k}" value="${hm(t)}"></label></div><div class="note">${what}</div></div>`:''}`};
+  return `<button type="button" class="sebd${op?' op':''}" data-sk="bd:${k}" aria-expanded="${op}"><span>${lab||''}</span><b>${day(t)}</b><span class="sebdi">${op?'Done ▴':'✎ Change time'}</span></button>${op?`<div class="sebs">${seStepBtns('bm:'+k,[-15,-5,-1,1,5,15])}<div class="tr"><label>Or type the time<input type="time" data-se="bd:${k}" value="${hm(t)}"></label></div><div class="note">${what}</div></div>`:''}`};
  const row=(b,i)=>{const op=SE.open===i,s=S[i],e=s+b.len;return `<div class="ser${op?' op':''}${b.run?' run':''}" data-row="${i}"><div class="serh">${b.run?'<span class="seh off" aria-hidden="true">●</span>':`<span class="seh" data-drag="${i}" aria-label="Drag to move" role="button" tabindex="0">≡</span>`}<button type="button" class="serb" data-sk="o:${i}" aria-expanded="${op}"><i class="k-${b.t==='x'?'d':b.t}"></i><span class="sen">${SEI[b.t]} ${SEN[b.t]}${b.run?' <small>running</small>':''}</span><span class="set">${day(s)}–${b.run?'now':day(e)}</span><span class="sel">${seF(b.len)}</span></button></div>
   ${op?`<div class="sep"><div class="fchips fsm">${seKinds(b).map(k=>`<button type="button" class="fchip${k===b.t?' on':''}" data-sk="t:${i}:${k}">${SEI[k]} ${SEN[k]}</button>`).join('')}</div>
   ${SE.B.length>1?`<div class="sepl">How long: <b>${seF(b.len)}</b></div>${seStepBtns('ln:'+i,[-15,-5,-1,1,5,15])}<div class="note">${i<SE.B.length-1?'Takes the time from, or gives it to, the entry after it.':'Takes the time from, or gives it to, the entry before it.'} Nothing else moves.</div>`:''}
+  ${b.run||SE.B.length<3||i===0||i>=SE.B.length-1?'':`<div class="sepl">Move this ${b.t==='r'?'break':'entry'} <small>(${seF(b.len)} stays ${seF(b.len)})</small></div><div class="sesteps">${[-30,-15,-5,5,15,30].map(d=>`<button type="button" data-sk="bmv:${i}:${d}">${d<0?'◀ '+(-d):d+' ▶'}</button>`).join('')}</div><div class="note">Minutes earlier (◀) or later (▶). The entries either side give and take the time, and it hops over one if you move it far enough.</div>`}
   <div class="sea">${b.len>=2*seMin?`<button type="button" class="tg" data-sk="sp2:${i}">✂ Split into pieces</button>`:''}<button type="button" class="tg" data-sk="addin:${i}">＋ Add something in it</button>${b.run?'':`<button type="button" class="tg" data-sk="u:${i}"${i===0?' disabled':''} aria-label="Move up">↑</button><button type="button" class="tg" data-sk="dn:${i}"${i>=SE.B.length-(run?2:1)?' disabled':''} aria-label="Move down">↓</button>`}${b.run||SE.B.length<2?'':`<button type="button" class="tg bad" data-sk="x:${i}" aria-label="Delete">🗑</button>`}</div></div>`:''}</div>`};
  const list=bd(-1,'Started')+SE.B.map((b,i)=>row(b,i)+(i<SE.B.length-1?bd(i):'')).join('')+(run?`<div class="note seend">● ${SEN[run.t]} is running now. Tap End shift below to finish the shift.</div>`:bd('end',SE.mode==='end'?'End the shift at':'Ended'));
  const rest=SE.mode==='end'?`<div class="note" style="margin-top:6px">After ending at ${hm(end)} you can start again at ${tt(end+11*H)} (an 11 hour rest), or ${tt(end+9*H)} with a reduced 9 hour rest.</div>`:'';
  el.innerHTML=`<div class="sew">${top}${SE.pre?`<div class="note warn" style="margin-bottom:8px">${SE.pre}</div>`:''}
  <p class="note" style="margin:0 0 8px">Tap a time to move it. Tap an entry to change what it was, split it into pieces, or add something in it. Drag ≡ to reorder.</p>
- ${seBar(E)}<button type="button" class="tg big seadd" data-sk="pan:add">＋ Add something I forgot</button><div id="sel">${list}</div>${rest}${seRules(E)}
+  ${seBrk(run)}${seBar(E)}<button type="button" class="tg big seadd" data-sk="pan:add">＋ Add something I forgot</button><div id="sel">${list}</div>${rest}${seRules(E)}
  <div class="sebtn"><button type="button" class="tg big fpri" data-sk="save">${SE.mode==='end'?'End shift at '+hm(end):'Save changes'}</button>${SE.mode!=='end'&&run?`<button type="button" class="tg big" data-sk="toend">End shift…</button>`:''}<button type="button" class="tg big" data-sk="close">Cancel</button>${SE.mode==='end'||seRun()?'':`<button type="button" class="tg big" data-sk="wiz">🧭 Redo it with Fill in my day</button>`}${SE.mode==='end'?'':`<button type="button" class="tg big bad" data-sk="clr">Clear this shift</button>`}</div></div>`}
 
 function seClick(e){const b=e.target.closest('[data-sk]');if(!b||!SE)return;SE.redraw=false;const[k,a,v]=b.dataset.sk.split(':'),i=+a,P=SE.pan;
@@ -144,6 +159,9 @@ function seClick(e){const b=e.target.closest('[data-sk]');if(!b||!SE)return;SE.r
  else if(k==='bd'){SE.bd=SE.bd===bk?null:bk;SE.bd0=SE.bd===null?null:seBdTime(bk);SE.open=null}
  else if(k==='bm'){seBdSet(bk,seBdTime(bk)+(+v)*M)}
  else if(k==='ln'){seSetLen(i,+v)}
+ else if(k==='bmv'){SE.open=seShiftBlock(i,+v)}
+ else if(k==='bn'){seBreakNow(Date.now()-i*M)}
+ else if(k==='bnt'){const x=document.querySelector('#sed [data-se="bnt"]');if(x&&x.value){const t=nearT(x.value,Date.now());if(t>Date.now()+M)return;seBreakNow(t)}}
  else if(k==='t'){SE.B[i].t=v;SE.dirty=true}
  else if(k==='u')seMove(i,i-1);else if(k==='dn')seMove(i,i+1);else if(k==='x')seDel(i);
  else if(k==='sp2'){const x=SE.B[i],oth=x.t==='r'?(seTcOf(null)?'d':'x'):'r';SE.pan={k:'split',i,P:[{t:x.t,len:Math.max(1,Math.min(60,Math.round(x.len/2/M)))},{t:oth,len:15},{t:x.t,len:0}]};if(x.len<=(SE.pan.P[0].len+16)*M)SE.pan.P=[{t:x.t,len:Math.max(1,Math.round(x.len/2/M))},{t:oth,len:0}]}
@@ -158,7 +176,7 @@ function seClick(e){const b=e.target.closest('[data-sk]');if(!b||!SE)return;SE.r
  else if(k==='save'){seSave();return}else if(k==='clr'){const ss=SE.S;seClose();clearShift(ss,all());return}
  seDraw();if(k==='sp2'||k==='pan'||k==='addin'||k==='rfb'||(P&&(k==='pa'||(k==='pp'&&a!=='add')))){const el=$('sed');if(el)el.scrollTop=0}}
 
-function seChange(e){const x=e.target.closest('[data-se]');if(!x||!SE||x.value==='')return;const[k,a]=x.dataset.se.split(':');
+function seChange(e){const x=e.target.closest('[data-se]');if(!x||!SE||x.value==='')return;const[k,a]=x.dataset.se.split(':');if(k==='bnt')return;
  if(k==='as'&&SE.pan)SE.pan.s=nearT(x.value,SE.pan.s);
  else if(k==='bd'){const bk=a==='end'?'end':+a;seBdSet(bk,nearT(x.value,seBdTime(bk)))}
  /* redraw after the box has finished losing focus; if a finger is down (you tapped a button straight after typing), wait until

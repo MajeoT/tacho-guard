@@ -36,3 +36,6 @@ alter table public.tg_push_keys add column if not exists last_version text;
 create or replace function public.tg_push_tick() returns void language plpgsql security definer set search_path = '' as 'begin if exists (select 1 from public.tg_reminders where sent_at is null and fire_at <= now() and fire_at > now() - interval ''30 minutes'') or extract(minute from now())::int % 5 = 0 then perform net.http_post(url := ''https://ixtyqcfbsqmvoaaptmtc.supabase.co/functions/v1/tg-push'', headers := jsonb_build_object(''Content-Type'', ''application/json'', ''x-cron-secret'', (select cron_secret from public.tg_push_keys where id = 1)), body := ''{"cron":true}''::jsonb); end if; end';
 revoke execute on function public.tg_push_tick() from public, anon, authenticated;
 select cron.schedule('tg-push-tick', '* * * * *', 'select public.tg_push_tick()');
+
+-- Once-per-6-hours limit on the "TachoGuard has been updated" notification.
+alter table public.tg_push_keys add column if not exists last_notice timestamptz;

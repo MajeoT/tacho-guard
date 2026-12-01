@@ -396,6 +396,7 @@ label{color:var(--mut);font-size:12.5px;letter-spacing:0}
 .sebtn{margin-top:14px}
 .sebd{display:flex;align-items:center;gap:8px;width:calc(100% - 22px);margin:-3px 0 -3px 22px;padding:0 10px;min-height:28px;position:relative;z-index:1;background:none;border:0;border-left:2px dashed var(--bd);color:var(--mut);font:inherit;font-size:12.5px;cursor:pointer;text-align:left}.sebd b{color:var(--tx);font-size:13px;padding:1px 7px;border-radius:8px;border:1px solid var(--bd);background:var(--card)}.sebd .sebdi{margin-left:auto;color:var(--acc)}.sebd.op b{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .sebs{margin:4px 0 8px;padding:10px;border:1px solid var(--acc);border-radius:12px;background:var(--card)}.sebs .tr{margin:8px 0 4px}
+.sebd>span:first-child{flex:1;min-width:0;white-space:normal}.sebd{min-height:34px}.sebd .sebdi{white-space:nowrap;font-weight:600}.sebk{border:1px solid var(--bd2,var(--bd));border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--card);display:flex;flex-direction:column;gap:6px}.sebk>b{font-size:15px}
 .seadd{margin:8px 0 10px;border-style:dashed}.sea .tg{flex:1 1 auto}
 .sepan h3{margin:4px 0 6px}.sepc{margin:10px 0;padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--card)}.sepch{display:flex;align-items:center;gap:8px;margin-bottom:6px}.sepch span{color:var(--mut);font-size:13px}.sepch .tg{margin-left:auto;padding:2px 10px}
 .sedif{display:grid;grid-template-columns:1fr;gap:8px;margin:12px 0;padding:10px;border-radius:12px;background:var(--sub,rgba(0,0,0,.04));border:1px solid var(--bd)}.sedh{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:700;margin-bottom:4px}.sedf{display:grid;grid-template-columns:10px 1fr auto auto;gap:8px;align-items:center;font-size:13.5px;padding:2px 0}.sedf i{width:10px;height:10px;border-radius:3px}.sedf span{color:var(--mut)}
@@ -609,7 +610,7 @@ label{color:var(--mut);font-size:12.5px;letter-spacing:0}
 <div id="sheet" hidden></div>
 <div id="mo" hidden></div>
 <script>
-const APPV='tg-2026-12-01-225';
+const APPV='tg-2026-12-01-226';
 const K='tachoguard.v1',H=3600000,M=60000;
 let st={sessions:[],active:null,act:null,ad:0,as:null,ae:null,alerts:true,gps:false,tc:{c:'',u:''},arch:{},walks:[],wd:null};
 /* make a record safe to use: wrong types from a damaged backup or account record are dropped, so the app always opens */
@@ -916,7 +917,7 @@ const sameDayT=(ts,v)=>{const c=tCands(v,ts).filter(x=>sod(x)===sod(ts));return 
 function commit(n){if(st.active){if(n-st.active>=20000)st.sessions.push(rec(st.active,n));if(st.act==='d')gpsOff();st.active=null;st.act=null;st.ad=0;st.as=st.ae=null}}
 let bd=0,usnap=null,swNow=0;
 /* when the app was last opened (or came back to the screen): a switch made a minute or more after that is taken as now */
-window.TGVIS=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')window.TGVIS=Date.now()});
+const APPT=Date.now();window.TGVIS=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')window.TGVIS=Date.now()});
 /* Earlier? on the message after a switch: the Edit shift change-over between what you were doing and what you are doing now */
 document.addEventListener('click',e=>{if(!e.target.closest('[data-ear]')||typeof seOpen!=='function')return;flash='';seOpen(null,'edit');if(SE&&SE.B.length>1){SE.bd=SE.B.length-2;SE.bd0=seBdTime(SE.bd);seDraw()}});
 function begin(t,pl){
@@ -989,9 +990,20 @@ function brkVerdict(){const B=BRKS,n=Date.now();if(!B||!st.active||st.act==='r')
 function breakMenu(){const n=Date.now(),v=brkVerdict(),ps=st.active&&st.act!=='r'?st.active:0,ago=[5,10,15,20,30].filter(m=>!ps||n-m*M>ps);
  mo(`<h3>Break</h3>${v?`<div class="bkv ${v[0]}">${v[1]}</div>`:''}<p style="margin:12px 0 8px"><b>When did your break start?</b></p><button class="tg big fpri" data-k="now">Just now (${hm(n)})</button>${ago.length?`<div class="fchips fsm" style="margin-top:8px">${ago.map(m=>`<button type="button" class="fchip" data-k="a${m}">${m} min ago<small> ${hm(n-m*M)}</small></button>`).join('')}</div>`:''}<div class="tr" style="margin-top:10px"><label>Or at this time<input type="time" id="bkat"></label><button class="tg" data-k="at">Use time</button></div><div class="note bad" id="bkme"></div>
  <p class="note" style="margin-top:16px">Already had a break that is now over? Add it to your log at the time you took it:</p><div class="qf">${[15,20,30,45].map(m=>`<button data-k="b${m}">${m} min</button>`).join('')}</div><button class="tg big" data-k="no" style="margin-top:12px">Cancel</button>`);
- const go=x=>{if(ps&&x<=ps){$('bkme').textContent=`That is before your ${NM[st.act].toLowerCase()} started (${hm(ps)}). To change earlier entries, use Edit shift.`;return}if(x>Date.now()+6e4){$('bkme').textContent='That is in the future.';return}bkPre=x<Date.now()-6e4?x:-1;brOk=1;moX();setAct('r')};
+ const go=x=>{if(ps&&x<=ps){$('bkme').textContent=`That is before your ${NM[st.act].toLowerCase()} started (${hm(ps)}). To change earlier entries, use Edit shift.`;return}if(x>Date.now()+6e4){$('bkme').textContent='That is in the future.';return}if(ps&&x<Date.now()-3*M){moX();breakLen(x);return}bkPre=x<Date.now()-6e4?x:-1;brOk=1;moX();setAct('r')};
  mcb={no:moX,now:()=>{bkPre=-1;brOk=1;moX();setAct('r')},at:()=>{const t=$('bkat').value;if(!t){$('bkme').textContent='Enter a time.';return}go(prevT(t,Date.now()))}};
  ago.forEach(m=>mcb['a'+m]=()=>go(n-m*M));[15,20,30,45].forEach(m=>mcb['b'+m]=()=>{moX();breakAsk(m)})}
+/* A break that started a while ago while a shift is running: is it still going, or how long was it, and what have you done since it ended? */
+function breakLen(x){const n=Date.now(),ps=st.active,was=st.act;
+ mo(`<h3>Break From ${hm(x)}</h3><p>That was ${fmt(n-x)} ago. Are you still on it?</p><button class="tg big fpri" data-k="on">Yes, still on my break</button><p style="margin:12px 0 6px"><b>Or it is over. How long was it?</b></p><div class="fchips fsm">${[15,30,45,60].filter(m=>x+m*M<=n).map(m=>`<button type="button" class="fchip" data-k="n${m}">${m} min</button>`).join('')}</div><div class="tr" style="margin-top:8px"><label>Ended at<input type="time" id="bke"></label><button class="tg" data-k="at">Use time</button></div><div class="note bad" id="bkle"></div><button class="tg big" data-k="no" style="margin-top:12px">Cancel</button>`);
+ const over=t1=>{moX();const N=Math.round((t1-x)/M);if(N<1){return}placeBreak(N,x,t1);if(n-t1>=3*M&&$('mo').hidden)sinceAsk(t1,was)};
+ mcb={no:moX,on:()=>{bkPre=x;brOk=1;moX();setAct('r')},at:()=>{const v=$('bke').value;if(!v){$('bkle').textContent='Enter the time it ended.';return}const t=nearT(v,n);if(t<=x+M||t>n+6e4){$('bkle').textContent='The end has to be after it started ('+hm(x)+') and not in the future.';return}over(Math.min(t,n))}};
+ [15,30,45,60].forEach(m=>mcb['n'+m]=()=>over(x+m*M))}
+/* after a break that has ended: what were you doing from then until now? The shift carries on as that, from the end of the break */
+function sinceAsk(t1,was){if(!st.active||st.act==='r')return;const n=Date.now(),tc=isTc(),opts=[tc?'d':'x','w','p'];
+ mo(`<h3>Since ${hm(t1)}</h3><p>Your break ended at ${hm(t1)}, ${fmt(n-t1)} ago. What have you been doing since?</p>${opts.map(k=>`<button class="tg big${k===st.act||(k==='x'&&st.act==='d')?' fpri':''}" data-k="${k}">${k==='p'?'POA (waiting)':k==='w'?'Other work':'Driving'}${k===st.act?' (carry on)':''}</button>`).join('')}<button class="tg big" data-k="no">Leave it as it is</button>`);
+ const sw=t=>{moX();if(t!==st.act){const w0=st.act;if(w0==='d'&&typeof gpsOff==='function')gpsOff();st.act=t;st.pcd=0;if(t==='d'){if(typeof gpsOn==='function')gpsOn()}save();render()}};
+ mcb={no:moX};opts.forEach(k=>mcb[k]=()=>sw(k))}
 function restAsk(t,I){const n=Date.now(),le=I.S[I.S.length-1].e;
  mo(`<h3>On a Weekly Rest</h3><p>Your rest began at <b>${dmy(le)}</b> (${fmt(n-le)} ago). A weekly rest needs at least 24 hours clear of work, so starting ${NM[t].toLowerCase()} now ends it early.</p>${wrIfStart(I)}<button class="tg big" data-k="keep">Keep resting</button><button class="tg big" data-k="go">Start ${NM[t].toLowerCase()} anyway</button>`);
  mcb={keep:moX,no:moX,go:()=>{restOk=1;moX();setAct(t)}}}
@@ -1255,10 +1267,12 @@ function longAsk(r){const x=r.x,dv=r.kind==='d',lo=r.rs,hi=x.e;let N=45;
    and can be dismissed or snoozed. The box has a sound and vibration, and a phone notification when that is allowed. */
 const rmq=new Map(),snz={};
 function rmDraw(){const el=$('rmb');if(!el)return;set(el,[...rmq.entries()].map(([k,r])=>`<div class="rmc" role="alert"><div class="rmt"><b>${r.ti}</b><span>${esc(r.m)}</span></div><div class="rmx">${r.b.map(([a,t])=>`<button class="tg" data-rm="${a}" data-rk="${esc(k)}">${t}</button>`).join('')}<button class="tg" data-rm="x" data-rk="${esc(k)}" aria-label="Dismiss">✕</button></div></div>`).join(''))}
-function fire(m,k){if(!st.alerts)return;k=k||'t'+Date.now();
+function fire(m,k,quiet){if(!st.alerts)return;k=k||'t'+Date.now();
  const brk=/^(b15|b0|w15|w0)$/.test(k),ps=k.startsWith('ps:');
  rmq.set(k,{ti:brk?'Break':ps?'Planned shift':'Reminder',m,b:brk?[['brk','Take a break now'],['snz','Snooze 5 min']]:ps?[['start','Start shift'],['snz','Snooze 5 min']]:[]});rmDraw();
- try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}beep();notify(m)}
+ /* already true when you opened the app: the box says so, but no buzz and no beep (the phone notification already told you).
+    A notification from the app itself only if phone notifications are off and the app is not on screen. */
+ if(quiet)return;try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}beep();if(document.hidden&&!(typeof pushOk==='function'&&pushOk()&&pushOn()))notify(m)}
 function notify(m){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const o={body:m,tag:'tg-alert',renotify:true,vibrate:[400,200,400],icon:'icons/icon-192.png',badge:'icons/badge-96.png'};
  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>{if(r)r.showNotification('TachoGuard',o);else new Notification('TachoGuard',o)}).catch(()=>{try{new Notification('TachoGuard',o)}catch(e){}});else new Notification('TachoGuard',o)}catch(e){}}
 /* Phone notifications: the server (a Supabase function on a one minute timer) sends them, so they arrive with the app closed and the phone locked. */
@@ -1590,7 +1604,7 @@ function liveRun(){
     if(red)al.push(['ovr:'+nxo.oid,n>=lr-30*M&&n<lr,`30 minutes until ${hm(lr)}. After that you cannot start your shift ${when} on time, even with a reduced rest.`])}
    else{const ready=l.e+(red?9:11)*H;if(nxo.S<ready-6e4){ovH=`<div class="h-need now">⛔ <b>Your start ${when}${nm} is too early.</b> You finished at ${hm(l.e)}, so your rest is not done until ${dw(ready)}${red?' (a reduced 9 hour rest)':''}. Start then or later, and tell your transport office.</div>`;al.push(['ovx:'+nxo.oid,true,`Your shift ${when} starts before your rest is done. The earliest you can start is ${dw(ready)}. Tell your transport office.`])}
     else if(nxo.S<l.e+11*H-6e4)ovH=`<div class="h-need pre">🕓 <b>Your start ${when} leaves ${fmt(nxo.S-l.e)} of rest:</b> a reduced daily rest (you have ${left} of 3 left).</div>`}}}}catch(e){}
- {const alc={};al.forEach(([k,c,m])=>{alc[k]=c;if(c){if(!fired[k]&&!(snz[k]>n)){fired[k]=true;fire(m,k)}else if(rmq.has(k)&&rmq.get(k).m!==m){rmq.get(k).m=m;rmDraw()}}else fired[k]=false});
+ {const alc={};al.forEach(([k,c,m])=>{alc[k]=c;if(c){if(!fired[k]&&!(snz[k]>n)){fired[k]=true;fire(m,k,Date.now()-Math.max(window.TGVIS||0,APPT)<5000)}else if(rmq.has(k)&&rmq.get(k).m!==m){rmq.get(k).m=m;rmDraw()}}else fired[k]=false});
   [...rmq.keys()].forEach(k=>{if(!alc[k]){rmq.delete(k);rmDraw()}})}
  const L=[];
  $('gp').textContent=st.gps?'GPS On':'GPS Off';if($('pau'))$('pau').textContent=st.pauto===false?'Off':'On';if($('gl')){$('gl').textContent=st.gloc?'On':'Off';const P=st.places||[],h=P.map(p=>`<div class="row" style="padding:6px 0"><span>📍 ${esc(p.n)}</span><button class="tg" data-pd="${p.id}" aria-label="Remove ${esc(p.n)}">✕</button></div>`).join('')||'<div class="note">None yet.</div>';if($('gpl').dataset.h!==h){$('gpl').innerHTML=h;$('gpl').dataset.h=h}}$('gd').textContent=act==='d'&&st.gps?mi(st.ad):'Not tracking';$('gs').textContent=!st.gps?'GPS is off. Turn it on above to track distance.':act==='d'?(gmsg||'Starting GPS...'):'GPS is on and starts when you start driving.';

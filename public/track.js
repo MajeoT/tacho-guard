@@ -311,13 +311,14 @@ document.addEventListener('change',e=>{if(tcEv&&e.target.closest&&e.target.close
    Saving replaces what is logged in that time. */
 let dwEv=null;
 let dwGo=null;
-function tkDrops(pre){const n0=Date.now(),td=sod(n0),actOn=!!(st.active&&st.act),run=actOn&&!pre,
+function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),actOn=!!(st.active&&st.act),run=actOn&&!pre,
  ss=run?shiftStart(all().filter(x=>x.t!=='r')):0,tc=pre&&pre.j?jobC(pre.j).tc!==false:isTc(),jb=pre&&pre.j||st.cj;
  const R={live:run,fin:run&&n0-ss>12*H,day:pre&&pre.day||td,sv:run?hm(ss):pre&&pre.s||'',ev:pre&&pre.e||'',dr:tc,wk:true,br:true,mm:tc&&run&&mmOn(),nd:2,L:null,B:null,P:{},log:false,
   /* rough amounts (minutes, null = not sure), POA yes/no, total break and how it was taken, vehicle swaps, reloads and what a reload was */
   pa:tc&&run&&mmOn(),tD:null,tW:null,tP:null,tB:null,bl:[],bh:'one',nv:0,nl:0,lh:'w',tt:false,gq:null,
   /* runs of drops, with what came between them (v a vehicle swap, l a reload), and how long one vehicle check takes */
-  runs:[{n:2}],sep:[],chk:st.vchk||15};
+  runs:[{n:Q?0:2}],sep:[],chk:st.vchk||15};
+ if(Q)R.br=true;
  /* the counts follow the runs */
  const syncR=()=>{R.nd=R.runs.reduce((q,r)=>q+r.n,0);R.nv=R.sep.filter(k=>k==='v').length;R.nl=R.sep.filter(k=>k==='l').length};
  let from=0,to=0;
@@ -451,8 +452,18 @@ function tkDrops(pre){const n0=Date.now(),td=sod(n0),actOn=!!(st.active&&st.act)
  const fq=()=>{if(R.live&&!R.fin||!R.sv)return '';const pe=pre&&pre.oid&&(pre.pe||pre.e);
   return `<div class="fchips fsm dwfq"><span class="note">Shift length:</span>${[8,9,10,11,12,13,14].map(h=>chip(R.ev===addHm(R.sv,h*60),'el:'+h*60,h+'h')).join('')}</div>${pe?`<div class="fchips fsm dwfq"><span class="note">Finished early or late?</span>${[[-60,'1h early'],[-30,'30m early'],[0,'On time'],[30,'30m late'],[60,'1h late'],[120,'2h late']].map(([m,t])=>chip(R.ev===addHm(pe,m),'eo:'+m,t)).join('')}</div>`:''}`};
  if(!R.ev&&R.sv&&!(R.live&&!R.fin)&&!(pre&&pre.e)){R.ev=addHm(R.sv,12*60);R.evA=true}
+
+ /* the quick version, for catching up a running shift: drops, breaks, driving, then POA, and the rest is other work */
+ const quickHtml=()=>`<h3>What Have You Done So Far?</h3><p>${pre&&pre.oid?'':'Your shift has been running since '+esc(R.sv)+'. '}Tell it what you have done up to now, roughly. Anything you leave out counts as other work. You can change it after.</p>
+  <div class="tr"><label>You started at<input type="time" id="dws" value="${R.sv}"></label></div>
+  ${gauge()}
+  <div class="acq">${cnt2()}${bks()}${R.dr||R.runs[0].n>0?amt('tD','🚛 Driving so far',tc?240:60):''}${yn('pa','⏳ Any POA (waiting, or riding as co-driver)?',R.pa)}${R.pa?amt('tP','⏳ POA',60):''}</div>
+  <p class="note">The rest of the time up to now is counted as other work (loading, checks, drops). It then shows when your next break is due.</p>
+  ${R.gq?gapBox():''}
+  <div class="note bad" id="dwerr"></div><button class="tg big fpri" data-k="ok">Save what I have done</button><button class="tg big" data-k="rv">Check it part by part</button><button class="tg big" data-k="no">Cancel</button>`;
+ const cnt2=()=>`<div class="dwq"><span>📦 Drops or collections done</span><span class="dws"><button type="button" data-dw="rn:0:-1" aria-label="One fewer">−</button><b>${R.runs[0].n}</b><button type="button" data-dw="rn:0:1" aria-label="One more">+</button></span></div>`;
  const page1=()=>{const days=[0,1,2].map(k=>sod(td-k*864e5));
-  mo(`<h3>${pre&&pre.oid?'What Did You Do?':'Fill In My Day'}</h3><p>${pre&&pre.oid?`<b>${esc(pre.name||'')}</b>, planned ${pre.ps||pre.s} to ${pre.pe||pre.e}. Set when you really started and finished, then go through your day drop by drop.`:'Did not log as you went? Answer a few questions and it builds a rough guide of your shift, drop by drop. You can change every part before saving.'}</p>
+  mo(Q?quickHtml():`<h3>${pre&&pre.oid?'What Did You Do?':'Fill In My Day'}</h3><p>${pre&&pre.oid?`<b>${esc(pre.name||'')}</b>, planned ${pre.ps||pre.s} to ${pre.pe||pre.e}. Set when you really started and finished, then go through your day drop by drop.`:'Did not log as you went? Answer a few questions and it builds a rough guide of your shift, drop by drop. You can change every part before saving.'}</p>
   ${run?`<div class="fchips"><button type="button" class="fchip${R.live?' on':''}" data-dw="l:1">This shift (still going)</button><button type="button" class="fchip${R.live?'':' on'}" data-dw="l:0">An earlier shift</button></div>`:''}
   ${R.live?`<div class="tr" style="margin-top:10px"><label>Your shift started at<input type="time" id="dws" value="${R.sv}"></label></div><div class="fsub">Have you finished?</div><div class="fchips"><button type="button" class="fchip${R.fin?' on':''}" data-dw="f:1">Yes, I finished at…</button><button type="button" class="fchip${R.fin?'':' on'}" data-dw="f:0">No, still working</button></div>${R.fin?`<div class="tr" style="margin-top:8px"><label>You finished at<input type="time" id="dwe" value="${R.ev}"></label></div>${fq()}<p class="note">Your shift ends at that time and your daily rest counts from then. Anything logged after it is replaced.</p>`:`<p class="note">It fills in up to now (${hm(n0)}). What you are doing now carries on afterwards.</p>`}`
    :`${pre&&pre.oid?`<p><b>${new Date(R.day).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</b></p>`:`<div class="fchips" style="margin-top:8px">${days.map((d,k)=>`<button type="button" class="fchip${d===R.day?' on':''}" data-dw="d:${d}">${k===0?'Today':k===1?'Yesterday':new Date(d).toLocaleDateString('en-GB',{weekday:'long'})}</button>`).join('')}</div><label class="fother">Or another day<input type="date" id="dwd" value="${ymd(R.day)}"></label>`}<div class="tr" style="margin-top:10px"><label>Started<input type="time" id="dws" value="${R.sv}"></label><label>Finished<input type="time" id="dwe" value="${R.ev}"></label></div>${fq()}`}
@@ -464,17 +475,17 @@ function tkDrops(pre){const n0=Date.now(),td=sod(n0),actOn=!!(st.active&&st.act)
   const keep=()=>{const a=$('dws'),b=$('dwe');if(a)R.sv=a.value;if(b&&b.value!==R.ev){R.ev=b.value;R.evA=false}
    /* a finish nobody has set yet follows the start, 12 hours on */if(R.sv&&(!R.ev||R.evA)&&!(R.live&&!R.fin)){R.ev=addHm(R.sv,12*60);R.evA=true}};if($('dwd'))$('dwd').onchange=e=>{keep();if(e.target.value){R.day=pdt(e.target.value);page1()}};
   ['dws','dwe'].forEach(id=>{if($(id))$(id).onchange=()=>{keep();keepSc(page1)}});
-  mcb={no:moX,bk:pre&&pre.back,ok:()=>{keep();const er=m=>{$('dwerr').textContent=m},n=Date.now();if(!R.sv||((!R.live||R.fin)&&!R.ev)){er(R.live&&!R.fin?'Enter when your shift started.':'Enter when it started and finished.');return}
+  mcb={no:moX,bk:pre&&pre.back,rv:()=>{R.rv=true;mcb.ok()},ok:()=>{keep();const er=m=>{$('dwerr').textContent=m},n=Date.now();if(Q)R.tt=true;if(!R.sv||((!R.live||R.fin)&&!R.ev)){er(R.live&&!R.fin?'Enter when your shift started.':'Enter when it started and finished.');return}
    if(R.live){to=n;from=nearT(R.sv,n);if(from>=n)from-=864e5;if(n-from>21*H&&!R.fin){er('That is over 21 hours ago. Check the time.');return}
     if(R.fin){to=plAt(sod(from),R.ev);if(to<=from)to=plAt(nxd(sod(from)),R.ev);if(to>n){er('That is later than now. If you are still working, pick No, still working.');return}if(to-from>21*H){er('That is over 21 hours. Check the times.');return}}}
    else{from=plAt(R.day,R.sv);to=plAt(R.day,R.ev);if(to<=from)to=plAt(nxd(R.day),R.ev);if(to>n){er(run?'That finishes after now. If you are still on this shift, pick This shift (still going).':'That finishes after now. If you are still working, start your shift on the Today screen first.');return}if(to-from>21*H){er('That is over 21 hours. Check the times.');return}}
-   if(to-from<30*M){er('That is under 30 minutes. Check the times.');return}
+   if(to-from<(Q?10:30)*M){er(Q?'That is under 10 minutes, so there is nothing to fill in yet.':'That is under 30 minutes. Check the times.');return}
    /* a time that runs into the shift still going in the app finishes that shift, so the two never overlap */
    if(!R.live&&actOn&&to>st.active){R.live=true;R.fin=true;R.ov=1}
    /* every amount given (and some were): do they fill the shift? */
    const cats=[['tD',R.dr||R.mm],['tW',R.wk],['tP',R.pa],['tB',R.br]].filter(c=>c[1]);
    if(R.tt&&cats.length&&cats.every(c=>R[c[0]]!==null)){const K=cats.reduce((q,c)=>q+R[c[0]],0),g=Math.round(T()-K);if(Math.abs(g)>=5){R.gq={g,K};page1();return}}R.gq=null;
-   /* the time to replace on saving: what you asked for here, widened by any change on the next page */R.c0=from;R.c1=to;const f0=from;R.log=!R.tt&&fromLog();if(!R.log){from=f0;if(!R.tt&&!R.dr&&!R.mm){R.runs=[{n:0}];R.sep=[];syncR()}R.B=splitB()||wantB();mkLegs()}page2()}};
+   /* the time to replace on saving: what you asked for here, widened by any change on the next page */R.c0=from;R.c1=to;const f0=from;R.log=!R.tt&&fromLog();if(!R.log){from=f0;if(!R.tt&&!R.dr&&!R.mm){R.runs=[{n:0}];R.sep=[];syncR()}R.B=splitB()||wantB();mkLegs()}if(Q&&!R.rv){const E=build();if(E){dwSave(E);return}}page2()}};
   if(dwGo&&!R.go1){R.go1=true;R.focus=dwGo.at;dwGo=null;setTimeout(()=>{if(!$('mo').hidden)mcb.ok()},0)}
   dwEv=e=>{const b=e.target.closest('[data-dw]');const[k,a,v,w]=b.dataset.dw.split(':');keep();
    if(k==='l')R.live=a==='1';else if(k==='f')R.fin=a==='1';else if(k==='d')R.day=+a;else if(k==='y'){R[a]=v==='1';R.gq=null}
