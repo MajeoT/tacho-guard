@@ -57,6 +57,11 @@ function seSetShiftEnd(ts){const mx=seMaxEnd();if(ts>mx)ts=mx;const B=SE.B,S=seS
  if(ts>e){const l=B[B.length-1];if(l.t==='r'&&!l.o)l.len+=ts-e;else B.push({t:'r',len:ts-e,o:null})}
  else{let k=B.length-1;while(k>0&&S[k]>=ts-seMin+1)k--;B.length=k+1;B[k].len=ts-S[k]}
  SE.dirty=true}
+/* change how long entry i was: the time comes from the entries after it (nearest first, then the ones before), or goes to
+   the one after it (the one before, for the last entry), so the shift keeps its length and nothing is left over */
+function seSetLen(i,dm){const B=SE.B,d=Math.round(dm)*M;if(d>0){let got=0;const order=[];for(let k=i+1;k<B.length;k++)order.push(k);for(let k=i-1;k>=0;k--)order.push(k);
+  order.forEach(k=>{if(got>=d)return;const t=Math.min(d-got,B[k].len-seMin);if(t>0){B[k].len-=t;got+=t}});if(got>0){B[i].len+=got;SE.dirty=true}}
+ else if(d<0){const take=Math.min(-d,B[i].len-seMin);if(take<=0)return;const to=i<B.length-1?i+1:i-1;if(to<0)return;B[to].len+=take;B[i].len-=take;SE.dirty=true}}
 /* delete row i: the row before (or after) takes its time; move a row: the times follow, the shift keeps its length */
 function seDel(i){const B=SE.B;if(B.length<2||B[i].run)return;const b=B[i];if(i>0)B[i-1].len+=b.len;else{B[1].len+=b.len}B.splice(i,1);SE.open=null;SE.dirty=true}
 function seMove(i,j){const B=SE.B,last=seRun()?B.length-2:B.length-1;if(B[i].run)return;j=Math.max(0,Math.min(last,j));if(i===j)return;const[b]=B.splice(i,1);B.splice(j,0,b);if(SE.open===i)SE.open=j;SE.dirty=true}
@@ -123,6 +128,7 @@ function seDraw(){const el=$('sed');if(!el||!SE)return;const S=seStarts(),E=seEn
   return `<button type="button" class="sebd${op?' op':''}" data-sk="bd:${k}" aria-expanded="${op}"><span>${lab||''}</span><b>${day(t)}</b><span class="sebdi">${op?'▴':'✎'}</span></button>${op?`<div class="sebs">${seStepBtns('bm:'+k,[-15,-5,-1,1,5,15])}<div class="tr"><label>Or type the time<input type="time" data-se="bd:${k}" value="${hm(t)}"></label></div><div class="note">${what}</div></div>`:''}`};
  const row=(b,i)=>{const op=SE.open===i,s=S[i],e=s+b.len;return `<div class="ser${op?' op':''}${b.run?' run':''}" data-row="${i}"><div class="serh">${b.run?'<span class="seh off" aria-hidden="true">●</span>':`<span class="seh" data-drag="${i}" aria-label="Drag to move" role="button" tabindex="0">≡</span>`}<button type="button" class="serb" data-sk="o:${i}" aria-expanded="${op}"><i class="k-${b.t==='x'?'d':b.t}"></i><span class="sen">${SEI[b.t]} ${SEN[b.t]}${b.run?' <small>running</small>':''}</span><span class="set">${day(s)}–${b.run?'now':day(e)}</span><span class="sel">${seF(b.len)}</span></button></div>
   ${op?`<div class="sep"><div class="fchips fsm">${seKinds(b).map(k=>`<button type="button" class="fchip${k===b.t?' on':''}" data-sk="t:${i}:${k}">${SEI[k]} ${SEN[k]}</button>`).join('')}</div>
+  ${SE.B.length>1?`<div class="sepl">How long: <b>${seF(b.len)}</b></div>${seStepBtns('ln:'+i,[-15,-5,-1,1,5,15])}<div class="note">${i<SE.B.length-1?'Takes the time from, or gives it to, the entry after it.':'Takes the time from, or gives it to, the entry before it.'} Nothing else moves.</div>`:''}
   <div class="sea">${b.len>=2*seMin?`<button type="button" class="tg" data-sk="sp2:${i}">✂ Split into pieces</button>`:''}<button type="button" class="tg" data-sk="addin:${i}">＋ Add something in it</button>${b.run?'':`<button type="button" class="tg" data-sk="u:${i}"${i===0?' disabled':''} aria-label="Move up">↑</button><button type="button" class="tg" data-sk="dn:${i}"${i>=SE.B.length-(run?2:1)?' disabled':''} aria-label="Move down">↓</button>`}${b.run||SE.B.length<2?'':`<button type="button" class="tg bad" data-sk="x:${i}" aria-label="Delete">🗑</button>`}</div></div>`:''}</div>`};
  const list=bd(-1,'Started')+SE.B.map((b,i)=>row(b,i)+(i<SE.B.length-1?bd(i):'')).join('')+(run?`<div class="note seend">● ${SEN[run.t]} is running now. Tap End shift below to finish the shift.</div>`:bd('end',SE.mode==='end'?'End the shift at':'Ended'));
  const rest=SE.mode==='end'?`<div class="note" style="margin-top:6px">After ending at ${hm(end)} you can start again at ${tt(end+11*H)} (an 11 hour rest), or ${tt(end+9*H)} with a reduced 9 hour rest.</div>`:'';
@@ -137,6 +143,7 @@ function seClick(e){const b=e.target.closest('[data-sk]');if(!b||!SE)return;SE.r
  if(k==='o'){SE.open=SE.open===i?null:i;SE.bd=null}
  else if(k==='bd'){SE.bd=SE.bd===bk?null:bk;SE.bd0=SE.bd===null?null:seBdTime(bk);SE.open=null}
  else if(k==='bm'){seBdSet(bk,seBdTime(bk)+(+v)*M)}
+ else if(k==='ln'){seSetLen(i,+v)}
  else if(k==='t'){SE.B[i].t=v;SE.dirty=true}
  else if(k==='u')seMove(i,i-1);else if(k==='dn')seMove(i,i+1);else if(k==='x')seDel(i);
  else if(k==='sp2'){const x=SE.B[i],oth=x.t==='r'?(seTcOf(null)?'d':'x'):'r';SE.pan={k:'split',i,P:[{t:x.t,len:Math.max(1,Math.min(60,Math.round(x.len/2/M)))},{t:oth,len:15},{t:x.t,len:0}]};if(x.len<=(SE.pan.P[0].len+16)*M)SE.pan.P=[{t:x.t,len:Math.max(1,Math.round(x.len/2/M))},{t:oth,len:0}]}
