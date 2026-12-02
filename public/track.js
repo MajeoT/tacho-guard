@@ -228,7 +228,7 @@ function tkQuick(pre){const n=Date.now(),td=sod(n);let day=pre&&pre.day?pre.day:
  draw()}
 /* From a day in the Plan: fill in what you really did on a planned shift (o, an occurrence), or on a day with nothing planned */
 function tkFill(o,d,back){if(o){const L=all().filter(x=>!x.live&&x.e>o.S-H&&x.s<o.E+H&&x.t!=='r'),s=L.length?Math.min(...L.map(x=>x.s)):o.S,e=L.length?Math.max(...L.map(x=>x.e)):o.E;
-  tkDrops({day:sod(s),s:hm(s),e:hm(Math.min(e,Date.now())),j:o.j,oid:o.oid,name:jobC(o.j).n,ps:o.s.slice(0,5),pe:o.e.slice(0,5),back})}
+  tkDrops({day:sod(s),s:hm(s),e:hm(Math.min(e,Date.now())),j:o.j,oid:o.oid,pd:o.pd,pr:o.pr,pv:o.pv,name:jobC(o.j).n,ps:o.s.slice(0,5),pe:o.e.slice(0,5),back})}
  else{const L=all().filter(x=>!x.live&&x.t!=='r'&&x.s<nxd(d)&&x.e>d);tkDrops(L.length?{day:d,s:hm(Math.min(...L.map(x=>x.s))),e:hm(Math.max(...L.map(x=>x.e))),back}:{day:d,back})}}
 
 /* The next break when no planned shift is giving advice: for the Today card */
@@ -321,6 +321,11 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
  if(Q)R.br=true;
  /* the counts follow the runs */
  const syncR=()=>{R.nd=R.runs.reduce((q,r)=>q+r.n,0);R.nv=R.sep.filter(k=>k==='v').length;R.nl=R.sep.filter(k=>k==='l').length};
+ /* the planned shift's drops, reloads and swaps start the runs: in the order you ticked them off on Today, the rest spread out */
+ {const po=pre&&pre.oid?pre:run&&typeof plChkOcc==='function'?plChkOcc():null;if(po&&(po.pd||po.pr||po.pv)){const T=(st.pck||{})[po.oid||pre&&pre.oid]||{},tk=[];['x','l','v'].forEach(k=>(T[k]||[]).forEach(t=>tk.push([t,k])));tk.sort((a,b)=>a[0]-b[0]);
+  const seq=tk.map(x=>x[1]),left={x:Math.max(0,(po.pd||0)-(T.x||[]).length),l:Math.max(0,(po.pr||0)-(T.l||[]).length),v:Math.max(0,(po.pv||0)-(T.v||[]).length)},ev=[];
+  for(let i=0;i<left.v;i++)ev.push('v');for(let i=0;i<left.l;i++)ev.push('l');for(let i=0;i<left.x;i++){seq.push('x');const j=ev.length&&Math.round((i+1)*left.x/(ev.length+1))===i+1?ev.shift():null;if(j)seq.push(j)}ev.forEach(k=>seq.push(k));
+  R.runs=[{n:0}];R.sep=[];seq.forEach(k=>{if(k==='x')R.runs[R.runs.length-1].n++;else if(R.runs.length<6){R.sep.push(k);R.runs.push({n:0})}});syncR()}}
  let from=0,to=0;
  const T=()=>(to-from)/M,r5=m=>Math.max(0,Math.round(m/5)*5);
  /* how each drive was spent: d I drove, c my co-driver drove (POA as co-driver), p a passenger (POA), x driving on a job with no tacho */
@@ -411,7 +416,7 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
  const keepSc=f=>{const b=MO.querySelector('.mb'),y=b?b.scrollTop:0,k=dwTap,el=k&&MO.querySelector('[data-dw="'+k+'"]'),t0=el?el.getBoundingClientRect().top:null;f();const b2=MO.querySelector('.mb');if(!b2)return;b2.scrollTop=y;
   const e2=t0!==null&&MO.querySelector('[data-dw="'+k+'"]');if(e2)b2.scrollTop+=e2.getBoundingClientRect().top-t0};
  /* rough amounts: a stepper in 30 minute steps, starting from a usual amount, with Not sure to clear it */
- const amt=(k,lab,start)=>{const v=R[k];return `<div class="dwq"><span>${lab}</span><span class="dws"><button type="button" data-dw="a:${k}:-30:${start}" aria-label="30 minutes less">−30</button><b>${v===null?'Not sure':tkF(v)}</b><button type="button" data-dw="a:${k}:30:${start}" aria-label="30 minutes more">+30</button><button type="button" data-dw="a:${k}:x:0" aria-label="Not sure" class="dwx"${v!==null?'':' disabled tabindex="-1" aria-hidden="true"'}>✕</button></span></div>`};
+ const amt=(k,lab,start)=>{const v=R[k];return `<div class="dwq"><span>${lab}</span><span class="dws"><button type="button" data-dw="a:${k}:-30:${start}" aria-label="30 minutes less">−30</button><b>${v===null?'Not sure':tkF(v)}</b><button type="button" data-dw="a:${k}:30:${start}" aria-label="30 minutes more">+30</button></span></div>`};
  const cnt=(k,lab,mx)=>`<div class="dwq"><span>${lab}</span><span class="dws"><button type="button" data-dw="e:${k}:-1" aria-label="One fewer">−</button><b>${R[k]}</b><button type="button" data-dw="e:${k}:1" aria-label="One more">+</button></span></div>`;
  const chip=(on,dw,t)=>`<button type="button" class="fchip${on?' on':''}" data-dw="${dw}">${t}</button>`;
 
@@ -489,7 +494,7 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   if(dwGo&&!R.go1){R.go1=true;R.focus=dwGo.at;dwGo=null;setTimeout(()=>{if(!$('mo').hidden)mcb.ok()},0)}
   dwEv=e=>{const b=e.target.closest('[data-dw]');const[k,a,v,w]=b.dataset.dw.split(':');keep();
    if(k==='l')R.live=a==='1';else if(k==='f')R.fin=a==='1';else if(k==='d')R.day=+a;else if(k==='y'){R[a]=v==='1';R.gq=null}
-   else if(k==='a'){R[a]=v==='x'?null:R[a]===null?+w:Math.max(0,Math.min(20*60,R[a]+ +v));R.tt=true;R.gq=null}
+   else if(k==='a'){/* the first tap starts from a usual amount; going below none goes back to not sure */R[a]=v==='x'?null:R[a]===null?(+v<0?null:+w):R[a]===0&&+v<0?null:Math.max(0,Math.min(20*60,R[a]+ +v));R.tt=true;R.gq=null}
    else if(k==='e'){R[a]=Math.max(0,Math.min(a==='nd'?20:4,R[a]+ +v));R.tt=true}
    else if(k==='el'){R.ev=addHm(R.sv,+a);R.evA=false}else if(k==='eo'){R.ev=addHm(pre.pe||pre.e,+a);R.evA=false}
    else if(k==='rn'){const r=R.runs[+a];r.n=Math.max(R.runs.length>1?0:0,Math.min(20,r.n+ +v));syncR();R.tt=true}
@@ -508,11 +513,11 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
  /* totals by kind, as the parts stand now */
  const legsOf=c=>c==='d'?R.L.filter(x=>x.k==='d'):R.L.filter(x=>x.k!=='d'),fOf=c=>c==='p'?'w':'m',totOf=c=>legsOf(c).reduce((q,x)=>q+(x[fOf(c)]||0),0);
  /* change one kind by d minutes, shared over its parts in proportion (or the drops, or the start, when it has none yet); returns what was applied */
- const addTo=(c,d)=>{const f=fOf(c);let L=legsOf(c).filter(x=>d>0||x[f]>0);if(d>0&&!L.some(x=>x[f]>0)){const xs=R.L.filter(x=>c==='d'?x.k==='d':x.k==='x');L=xs.length?xs:legsOf(c)}if(!L.length)return 0;
+ const addTo=(c,d)=>{const f=fOf(c);let L=legsOf(c).filter(x=>!(x.lk&&x.lk[f])&&(d>0||x[f]>0));if(d>0&&!L.some(x=>x[f]>0)){const xs=R.L.filter(x=>!(x.lk&&x.lk[f])&&(c==='d'?x.k==='d':x.k==='x'));L=xs.length?xs:legsOf(c).filter(x=>!(x.lk&&x.lk[f]))}if(!L.length)return 0;
   const tot=L.reduce((q,x)=>q+(x[f]||0),0)||L.length;let left=d;L.forEach((x,j)=>{const want=j===L.length-1?left:Math.round(d*((x[f]||0)||(tot===L.length?1:0))/tot);const nv=Math.max(0,(x[f]||0)+want);left-=nv-(x[f]||0);x[f]=nv});return d-left};
  /* a step in one kind is matched in another (other work first), so the shift still adds up */
  const swapT=(c,d)=>{const got=addTo(c,d);let need=-got;for(const o of (c==='w'?['p','d']:c==='p'?['w','d']:['w','p'])){if(!need)break;need-=addTo(o,need)}};
- const totBar=()=>`<div class="dwt">${[['d',R.dr?'🚛 Driving':'🚛 On road'],['w','⚒ Work'],['p','◪ POA']].map(([c,t])=>`<span class="dwcc"><span><small>${t}</small><b>${tkF(totOf(c))}</b></span><span class="dws"><button type="button" data-dw="tt:${c}:-15" aria-label="15 minutes less">−</button><button type="button" data-dw="tt:${c}:15" aria-label="15 minutes more">+</button></span></span>`).join('')}<p class="note" style="margin:2px 0 0;flex-basis:100%">Change one and other work (or POA) changes to match, so your day still adds up.</p></div>`;
+ const totBar=()=>`<div class="dwt">${[['d',R.dr?'🚛 Driving':'🚛 On road'],['w','⚒ Work'],['p','◪ POA']].map(([c,t])=>`<span class="dwcc"><span><small>${t}</small><b>${tkF(totOf(c))}</b></span><span class="dws"><button type="button" data-dw="tt:${c}:-15" aria-label="15 minutes less">−</button><button type="button" data-dw="tt:${c}:15" aria-label="15 minutes more">+</button></span></span>`).join('')}<p class="note" style="margin:2px 0 0;flex-basis:100%">Change one and other work (or POA) changes to match, so your day still adds up. Change a drive below and other work makes room; change work and driving does. Parts you set stay put.</p></div>`;
  const page2=()=>{const tm=times(),B=R.B||[],P=autoPos(),u=used(),left=T()-u,E=left>-0.5?build():null,J=E?tkJudge(E,from,to,R.live&&!R.fin):null;
   const ico={s:'⚒',d:'🚛',x:'📦',e:'⚒',v:'🔄',l:'📥'},asN={d:'I drove',c:'My co-driver drove',p:'I was a passenger (POA)'};
   /* you drove, or you did not: then with two drivers your co-driver drove, else you were a passenger (both are POA for you) */const opts=['d',R.mm?'c':'p'];
@@ -526,7 +531,7 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
    const st0=tm[i],en=st0+legT(x)*M,stopW=x.k!=='d';
    const mvb=i>0&&i<R.L.length-1?`<span class="dwud"><button type="button" data-dw="mu:${i}:-1"${i>1?'':' disabled'} aria-label="Move earlier">↑</button><button type="button" data-dw="mu:${i}:1"${i<R.L.length-2?'':' disabled'} aria-label="Move later">↓</button></span>`:'';
    const lb=legBad[i],lbh=lb?`<div class="dwbh" role="alert">${esc(lb.t)}${i>0&&legT(x)>=lb.need?` <button type="button" class="tg" data-dw="addb:${i}:${lb.need}">+ Add a ${lb.need} minute break before this</button>`:''}</div>`:'';
-   return bs+`<div class="dwl dw-${x.k==='v'||x.k==='l'?'x':x.k}${lb?' bad':''}"><div class="dwh"><span>${ico[x.k]} ${esc(lbl(i))}</span><small>${legT(x)?hm(st0)+'–'+hm(en):'none'}</small>${mvb}</div>
+   return bs+`<div class="dwl dw-${x.k==='v'||x.k==='l'?'x':x.k}${lb?' bad':''}"><div class="dwh"><span>${ico[x.k]} ${esc(lbl(i))}</span><small>${legT(x)?hm(st0)+'–'+hm(en):'none'}</small>${mvb}</div>${x.lk?`<div class="dwlk">✎ Set by you, so it stays as it is <button type="button" data-dw="ul:${i}">let it change</button></div>`:''}
    ${x.k==='d'||x.m||!x.w?`${stopW&&x.w?'<div class="fsub">Other work</div>':''}${stp(i,'m',x.m,lbl(i))}`:''}
    ${x.k==='d'&&tc?`<div class="fchips fsm" style="margin-top:6px">${opts.concat(opts.indexOf(x.as)<0?[x.as]:[]).map(a=>`<button type="button" class="fchip${x.as===a?' on':''}" data-dw="c:${i}:${a}">${asN[a]}</button>`).join('')}</div>`:''}
    ${stopW?(x.w?`<div class="fsub">Waiting (POA)</div>${stp(i,'w',x.w,'Waiting')}`:`<button type="button" class="dwa" data-dw="w:${i}">+ I was kept waiting here (POA)</button>`):''}${lbh}</div>`}).join('');
@@ -551,7 +556,11 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   mcb={no:moX,bk:page1,ok:()=>{const E2=build();if(E2)dwSave(E2)}};
   if(R.focus!=null){R.focus=null;setTimeout(()=>{const el=MO.querySelector('.dwl.bad')||MO.querySelector('.fsum'),mb=MO.querySelector('.mb');if(el&&mb)mb.scrollTop+=el.getBoundingClientRect().top-mb.getBoundingClientRect().top-60},0)}
   dwEv=e=>{const b=e.target.closest('[data-dw]');const p=b.dataset.dw.split(':'),k=p[0];
-   if(k==='m'){const x=R.L[+p[1]];x[p[2]]=Math.max(0,Math.min(16*60,(x[p[2]]||0)+ +p[3]))}
+   if(k==='m'){/* a part you change keeps your time, and the other kind of time makes room for it so the day still adds up:
+     a drive is matched in other work, other work in driving, waiting in other work then driving; anything they cannot take is shown
+     below to put somewhere */const x=R.L[+p[1]],f=p[2],o=x[f]||0;x[f]=Math.max(0,Math.min(16*60,o+ +p[3]));const d=x[f]-o;x.lk=Object.assign({},x.lk,{[f]:1});
+    if(d){const ord=x.k==='d'?['w','p']:f==='w'?['w','d']:['d','p'];let need=-d;for(const c of ord){if(!need)break;need-=addTo(c,need)}}}
+   else if(k==='ul'){/* let the others adjust this part again */const x=R.L[+p[1]];if(x)delete x.lk}
    else if(k==='w'){R.L[+p[1]].w=15}
    else if(k==='c'){R.L[+p[1]].as=p[2]}
    else if(k==='n'){const r=R.runs[R.runs.length-1],v=Math.max(0,Math.min(20,r.n+ +p[1]));if(v!==r.n||R.log){r.n=v;syncR();R.log=false;R.B=R.B||wantB();mkLegs()}}
