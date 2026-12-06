@@ -783,12 +783,12 @@ function plAuto(){if(st.pauto===false||st.active||st.act||typeof plOcc!=='functi
  const keep={};Object.keys(P).forEach(k=>{if(P[k]>n-35*864e5)keep[k]=P[k]});keep[o.oid]=o.S;st.pao=keep;
  st.cj=o.j;st.tm=jobC(o.j).tc!==false;st.tmt=n;st.act='w';st.active=o.S;st.pcd=0;st.ad=0;st.as=st.ae=null;
  st.paq={oid:o.oid,S:o.S,j:o.j,s:o.s.slice(0,5),e:o.e.slice(0,5)};save();render()}
-function plAutoAsk(){const q=st.paq;if(!q||document.hidden||!$('mo').hidden)return;if(typeof tkMark==='function')tkMark();
+function plAutoAsk(){const q=st.paq;if(!q||document.hidden||!$('mo').hidden)return;if(q.lt&&Date.now()-q.lt<20*M)return;/* asked to ask later */if(typeof tkMark==='function')tkMark();
  /* still the shift it started (not ended, changed or replaced since) */
  if(!st.active){delete st.paq;save();return}
  const n=Date.now(),since=n-q.S,A=all().filter(x=>x.t!=='r'&&x.e<=q.S),pe=A.length?A[A.length-1].e:0;
  const done=(msg)=>{delete st.paq;save();moX();render();if(msg){flash=msg;setTimeout(()=>{if(flash===msg){flash='';live()}},10000);live()}};
- mo(`<h3>Shift Started for You</h3><p>Your planned shift <b>${esc(jobC(q.j).n)} ${q.s}–${q.e}</b> was due to start at <b>${q.s}</b>, so TachoGuard started it on <b>Other work</b> at ${hm(q.S)}${jobC(q.j).tc===false?' (no tacho)':''}.</p><p>Is that right?</p>
+ const old=()=>{mo(`<h3>Shift Started for You</h3><p>Your planned shift <b>${esc(jobC(q.j).n)} ${q.s}–${q.e}</b> was due to start at <b>${q.s}</b>, so TachoGuard started it on <b>Other work</b> at ${hm(q.S)}${jobC(q.j).tc===false?' (no tacho)':''}.</p><p>Is that right?</p>
  ${since>=10*M?`<button class="tg big fpri" data-k="fill">Yes, and tell it what I have done so far</button><button class="tg big" data-k="ok">Yes, I started at ${hm(q.S)}, nothing else yet</button>`:`<button class="tg big fpri" data-k="ok">Yes, I started at ${hm(q.S)}</button>`}
  <div class="tr" style="margin-top:10px"><label>I started at a different time<input type="time" id="pat" value="${hm(q.S)}"></label><button class="tg" data-k="at">Use time</button></div><div class="note bad" id="paerr"></div>
  <button class="tg big" data-k="nw">I am not working this shift</button>
@@ -798,7 +798,12 @@ function plAutoAsk(){const q=st.paq;if(!q||document.hidden||!$('mo').hidden)retu
   at:()=>{const v=$('pat').value,er=t=>{$('paerr').textContent=t};if(!v){er('Enter the time you started.');return}const x=prevT(v,n);
    if(x<pe){er('That is before your last activity ended ('+hm(pe)+').');return}if(n-x>16*H){er('That is more than 16 hours ago. Check the time.');return}
    /* the start of the shift moves: still on that first Other work, or already on to something else */if(st.active===q.S)st.active=x;else{const f=st.sessions.find(y=>y.s===q.S);if(f&&x<f.e)f.s=x}done('Shift start changed to '+hm(x)+'.')},
-  nw:()=>{const oid=q.oid;st.sessions=st.sessions.filter(y=>y.s<q.S);if(st.act==='d'&&typeof gpsOff==='function')gpsOff();st.active=null;st.act=null;st.pls=Object.assign({},st.pls,{[oid]:'skip'});done('OK, not working it. The planned shift is marked as not worked.')}}}
+  nw:()=>{const oid=q.oid;st.sessions=st.sessions.filter(y=>y.s<q.S);if(st.act==='d'&&typeof gpsOff==='function')gpsOff();st.active=null;st.act=null;st.pls=Object.assign({},st.pls,{[oid]:'skip'});done('OK, not working it. The planned shift is marked as not worked.')}}};
+ /* a while ago: straight to the same quick question as coming back to the app (did you drive, roughly how much of each) */
+ if(since>=10*M&&typeof tkSince==='function'){tkSince(q.S,'w',null,`Your planned shift <b>${esc(jobC(q.j).n)} ${q.s}–${q.e}</b> was due at <b>${q.s}</b>, so TachoGuard started it on <b>Other work</b> at ${hm(q.S)}${jobC(q.j).tc===false?' (no tacho)':''}. Did you drive, and roughly how much of each have you done?`,
+  {title:'Shift Started for You',allBtn:'Other work the whole time',allDone:()=>done('Shift running from '+hm(q.S)+'. Tap Driving, POA or Break when you change.'),cancelTxt:'Ask me later',cancel:()=>{q.lt=Date.now();save();moX()},onDone:()=>{delete st.paq},
+   extra:[['pst','I started at a different time',old],['nw','I am not working this shift',()=>{old();mcb.nw()}]]});return}
+ old()}
 
 /* run it when the app opens, when you come back to it, and every 20 seconds while it is open */
 setTimeout(()=>{try{plAuto();plAutoAsk()}catch(e){}},1200);

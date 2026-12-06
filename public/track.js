@@ -115,24 +115,42 @@ function acctAsk(o){tkJ=o.j||null;const tc=o.j?jobC(o.j).tc!==false:isTc(),T=(o.
  if(o.geo&&o.geo.d&&tc&&def!=='d'){on.d=true;amt.d=Math.min(o.geo.d,Math.floor(T/15)*15)}
  if(o.quick&&!(o.init&&o.init.brk)){/* a whole shift: suggest the breaks the law needs, so they only have to be changed if wrong */const w=T;if(w>9*60+45)brk=[45];else if(w>6*60+30)brk=[30];if(brk.length)on.r=true}
  const kinds=[...(tc?['d']:[]),'w','p'].filter(k=>k!==def);
+ /* bt: when the (first) break started, if you said; nlim: you said you have not had a break yet; nowA: what you are doing now */
+ let bt=null,nlim=false,nowA=null;
+ const bld=()=>{const A={d:on.d?amt.d:0,w:on.w?amt.w:0,p:on.p?amt.p:0},P0=Object.assign({},pre,{pf:mm2&&pf});
+  if(!(on.r&&bt!==null&&brk.length))return tkBuild(o.from,o.to,def,A,on.r?brk:[],tc,P0);
+  /* a break at the time you gave: the amounts are shared either side of it by how long each side is */
+  const L=brk[0]*M,b1=bt+L;if(bt<o.from||b1>o.to)return null;const la=bt-o.from,lb=o.to-b1,f=la+lb>0?la/(la+lb):0,Aa={},Ab={};let sa=0;
+  ['d','w','p'].forEach(k=>{Aa[k]=Math.round(A[k]*f/5)*5;sa+=Aa[k]});if(sa*M>la){const sc=la/(sa*M);['d','w','p'].forEach(k=>Aa[k]=Math.floor(Aa[k]*sc))}
+  ['d','w','p'].forEach(k=>Ab[k]=Math.max(0,A[k]-Aa[k]));
+  const E1=la>=M?tkBuild(o.from,bt,def,Aa,[],tc,P0):[];if(!E1)return null;const dA=E1.filter(x=>x.t==='d').reduce((q,x)=>q+x.e-x.s,0),full=brk[0]>=45||(brk[0]>=30&&pre.half);
+  const E2=lb>=M?tkBuild(b1,o.to,def,Ab,brk.slice(1),tc,{d0:full?0:pre.d0+dA,w0:0,half:!full&&pre.d0+dA>0,mid:true,pf:P0.pf}):[];if(!E2)return null;
+  return E1.concat([{s:bt,e:b1,t:'r'}],E2)};
  const chips={d:[15,30,45,60,90,120,180,240],w:[15,30,60,90,120,180],p:[15,30,60,90,120]},bchips=[[15],[30],[45],[15,15],[15,30],[60]];
- const draw=()=>{const B=brk.reduce((q,x)=>q+x,0),oth=kinds.reduce((q,k)=>q+(on[k]?amt[k]:0),0),rest=T-(on.r?B:0)-oth,E=rest>=0?tkMark2(tkBuild(o.from,o.to,def,{d:on.d?amt.d:0,w:on.w?amt.w:0,p:on.p?amt.p:0},on.r?brk:[],tc,Object.assign({},pre,{pf:mm2&&pf})),mm2):null,J=E?tkJudge(E,o.from,o.to,!o.quick):null;
+ const draw=()=>{const B=brk.reduce((q,x)=>q+x,0),oth=kinds.reduce((q,k)=>q+(on[k]?amt[k]:0),0),rest=T-(on.r?B:0)-oth,E=rest>=0?tkMark2(bld(),mm2):null,J=E?tkJudge(E,o.from,o.to,!o.quick):null;
   const pch=mm2?[30,60,90,120,180,240,300]:chips.p;
+  /* worked about 6 hours in a row, or driven close to 4h 30m, with no break given: ask when it was */
+  const rs0=Math.max(0,rest),W0=T-(on.r?B:0)-(on.p?amt.p:0)-(def==='p'?rs0:0),D0=tc?(def==='d'?rs0:0)+(on.d?amt.d:0):0,wr=pre.w0/M+W0,dr=pre.d0/M+D0,lim=!on.r&&!nlim&&(wr>=360||(tc&&dr>=240));
+  const limH=lim?`<div class="wn" style="margin:8px 0">⚠ That is about <b>${wr>=360?tkF(Math.round(wr/5)*5)+'</b> of work in a row':tkF(Math.round(dr/5)*5)+'</b> of driving since your last full break'}. <b>When did you take your break?</b><div class="fchips fsm" style="margin-top:6px"><button type="button" class="fchip" data-ak="lb:y">I had a break</button><button type="button" class="fchip" data-ak="lb:n">Not yet</button></div></div>`:'';
   const row=k=>`<div class="acr${on[k]?' on':''}"><label class="fsw" style="margin:0"><span>${TKI[k]} ${k==='w'?'Did you do other work?':k==='d'?'Did you drive?':mm2?'Time as the passenger (POA)?':'Did you have POA (waiting time)?'}</span><span class="swt"><input type="checkbox" data-ak="t:${k}"${on[k]?' checked':''} aria-label="${TKN[k]}"><i></i></span></label>${on[k]?`<div class="fsub">Roughly how long?</div><div class="fchips fsm">${(k==='p'?pch:chips[k]).filter(m=>m<=T).map(m=>`<button type="button" class="fchip${amt[k]===m?' on':''}" data-ak="a:${k}:${m}">${tkF(m)}</button>`).join('')}</div><div class="fstep"><button type="button" data-ak="s:${k}:-5" aria-label="5 minutes less">−5</button><span><b>${tkF(amt[k])}</b></span><button type="button" data-ak="s:${k}:5" aria-label="5 minutes more">+5</button></div>${k==='p'?`<div class="note" style="margin-top:6px">${tkPoaTip(mm2)}</div>`:''}`:''}</div>`;
-  mo(`<h3>${o.title}</h3><p>${o.lead||''} That is <b>${tkF(T)}</b> to account for, from ${hm(o.from)} to ${hm(o.to)}. Turn on what you did. ${def==='w'&&!o.mid?'Anything left over counts as other work, which is how most shifts start.':'Anything left over stays as '+tkLow(def)+'.'}</p>${o.geo?`<div class="note" style="margin:-4px 0 10px">${o.geo.txt}</div>`:''}<div class="acq">
+  mo(`<h3>${o.title}</h3><p>${o.lead||''} That is <b>${tkF(T)}</b> to account for, from ${hm(o.from)} to ${hm(o.to)}. Turn on what you did. ${def==='w'&&!o.mid?'Anything left over counts as other work, which is how most shifts start.':'Anything left over stays as '+tkLow(def)+'.'}</p>${o.allBtn?`<button class="tg big" data-k="all" style="margin-bottom:10px">✓ ${o.allBtn}</button>`:''}${o.geo?`<div class="note" style="margin:-4px 0 10px">${o.geo.txt}</div>`:''}<div class="acq">
   ${o.quick&&tc?`<div class="acr${mm2?' on':''}"><label class="fsw" style="margin:0"><span>👥 Two drivers (double manning)?</span><span class="swt"><input type="checkbox" data-ak="t:m"${mm2?' checked':''} aria-label="Two drivers"><i></i></span></label>${mm2?`<div class="note" style="margin-top:4px">Put in your own driving, and your time as the passenger as POA. You then need 9 hours of rest within 30 hours of starting.</div>${on.d&&on.p?`<div class="fsub">Who drove first?</div><div class="fchips fsm"><button type="button" class="fchip${pf?'':' on'}" data-ak="f:0">Me</button><button type="button" class="fchip${pf?' on':''}" data-ak="f:1">The other driver</button></div>`:''}`:''}</div>`:''}
   ${kinds.map(row).join('')}
-  <div class="acr${on.r?' on':''}"><label class="fsw" style="margin:0"><span>🛏 Did you have a break?</span><span class="swt"><input type="checkbox" data-ak="t:r"${on.r?' checked':''} aria-label="Break"><i></i></span></label>${on.r?`<div class="fsub">Which?</div><div class="fchips fsm">${bchips.filter(b=>b.reduce((q,x)=>q+x,0)<T).map(b=>`<button type="button" class="fchip${brk.join('+')===b.join('+')?' on':''}" data-ak="b:${b.join('+')}">${b.map(x=>x+' min').join(' + ')}</button>`).join('')}</div>`:''}</div>
+  ${limH}
+  <div class="acr${on.r?' on':''}"><label class="fsw" style="margin:0"><span>🛏 Did you have a break?</span><span class="swt"><input type="checkbox" data-ak="t:r"${on.r?' checked':''} aria-label="Break"><i></i></span></label>${on.r?`<div class="fsub">Which?</div><div class="fchips fsm">${bchips.filter(b=>b.reduce((q,x)=>q+x,0)<T).map(b=>`<button type="button" class="fchip${brk.join('+')===b.join('+')?' on':''}" data-ak="b:${b.join('+')}">${b.map(x=>x+' min').join(' + ')}</button>`).join('')}</div><div class="fsub">Roughly when did ${brk.length>1?'the first one':'it'} start? <span class="note">Leave it blank and it works it out.</span></div><div class="tr"><label>Started at<input type="time" data-ak="bt" value="${bt!==null?hm(bt):''}"></label>${bt!==null?'<button type="button" class="tg" data-ak="bc">Work it out for me</button>':''}</div>${bt!==null&&!E&&rest>=0?`<div class="note bad">A ${brk[0]} minute break at ${hm(bt)} does not fit between ${hm(o.from)} and ${hm(o.to)} with those amounts.</div>`:''}`:''}</div>
   </div><div class="fsum">${rest<0?`<span class="bad">That adds up to more than ${tkF(T)}. Take some off.</span>`:`${TKI[def]} ${TKN[def]}: <b>${tkF(rest)}</b> (the rest)`}</div>
+  ${o.nowAsk?`<div class="fsub" style="margin-top:10px">What are you doing now?</div><div class="fchips fsm">${[...(tc?['d']:[]),'w','p','r'].map(k=>`<button type="button" class="fchip${(nowA||def)===k?' on':''}" data-ak="nw:${k}">${TKI[k]} ${TKN[k]}</button>`).join('')}</div>`:''}
   ${E?tkLogView(E,o.from,o.to):''}
   ${J&&J.bad.length?`<div class="wn" style="margin-top:8px"><b>⚠ With these answers:</b> ${J.bad.join('. ')}. If this is what really happened, save it so your record is honest.</div>`:''}
   ${J&&J.next?`<div class="note" style="margin-top:8px">${J.next}</div>`:''}
-  <div class="note bad" id="akerr"></div><button class="tg big fpri" data-k="ok"${rest<0?' disabled':''}>${o.ok||'Save'}</button>${o.back?'<button class="tg big" data-k="bk">← Back</button>':''}<button class="tg big" data-k="no">Cancel</button>`);
-  mcb={no:o.cancel||undo,bk:o.back,ok:()=>{if(!E){$('akerr').textContent='Those times do not fit. Check the amounts.';return}o.done(E)}}};
+  <div class="note bad" id="akerr"></div><button class="tg big fpri" data-k="ok"${rest<0?' disabled':''}>${o.ok||'Save'}</button>${(o.extra||[]).map(([k,l])=>`<button class="tg big" data-k="x_${k}">${l}</button>`).join('')}${o.back?'<button class="tg big" data-k="bk">← Back</button>':''}<button class="tg big" data-k="no">${o.cancelTxt||'Cancel'}</button>`);
+  mcb={no:o.cancel||undo,bk:o.back,all:o.allDone,ok:()=>{if(!E){$('akerr').textContent='Those times do not fit. Check the amounts.';return}o.done(E,nowA||def)}};(o.extra||[]).forEach(([k,,f])=>mcb['x_'+k]=f)};
  const ev=e=>{const b=e.target.closest('[data-ak]');if(!b||!$('mo').contains(b))return;const[k,a,v]=b.dataset.ak.split(':');
   if(k==='t'&&a==='m'){mm2=b.tagName==='INPUT'?b.checked:!mm2;if(mm2&&!on.p){on.p=true;amt.p=Math.min(180,Math.floor(T/15)*15)||15}}
   else if(k==='f')pf=a==='1';
   else if(k==='t'){on[a]=b.tagName==='INPUT'?b.checked:!on[a];if(a!=='r'&&on[a]&&!amt[a])amt[a]=Math.min(a==='d'?60:30,Math.floor(T/15)*15)||15;if(a==='r'&&on.r&&!brk.length)brk=T>9*60?[45]:T>6*60?[30]:[15]}
+  else if(k==='lb'){if(a==='y'){on.r=true;if(!brk.length)brk=T>9*60?[45]:T>6*60?[30]:[15]}else nlim=true}
+  else if(k==='bt'){const v0=b.value;if(!v0)bt=null;else{let x=prevT(v0,o.to+M);if(x<o.from)x=o.from;bt=x}}else if(k==='bc')bt=null;else if(k==='nw')nowA=a;
   else if(k==='a')amt[a]=+v;else if(k==='s')amt[a]=Math.max(0,Math.min(T,amt[a]+ +v));else if(k==='b')brk=a.split('+').map(Number);draw()};
  tkEv=ev;draw()}
 /* the toggles and chips of acctAsk (the pop-up's own buttons still go through its usual handler) */
@@ -174,7 +192,7 @@ function tkStartAsk(t,o){const n=Date.now(),A=all(),pe=A.length?A[A.length-1].e:
 
 /* Back in the app after a while, in the middle of a shift: was it all what the app has been counting? With location on, it
    also says how far you have moved since you last had the app open. */
-function tkAway(){if(st.paq)return;/* a shift the app started for you asks its own question first */const prev=tkSeen(),n=Date.now(),thr=tkAwy();tkMark();if($('mo').hidden&&tkRunCheck())return;
+function tkAway(){if(st.paq||st.bcf)return;/* a shift the app started for you asks its own question first */const prev=tkSeen(),n=Date.now(),thr=tkAwy();tkMark();if($('mo').hidden&&tkRunCheck())return;
  if(!thr||!prev||!st.active||!$('mo').hidden||n-prev<thr*M||n-prev>18*H){tkGeoCheck();return}
  const from=Math.max(prev,st.active),act=st.act==='x'?'d':st.act;if(n-from<thr*M)return;
  const a=tkLocOn()?tkLocAt(prev):null;
@@ -200,14 +218,17 @@ function tkMovedAsk(from,act,geo){
  mo(`<h3>Did You Drive?</h3><p>${geo.txt.replace(', so it is filled in below. Change it if it is wrong','')}</p><p>Since ${hm(from)} TachoGuard has had you on <b>${tkLow(act)}</b>.${act==='r'?' If you drove, that break was cut short.':''}</p><button class="tg big fpri" data-k="y">Yes, I drove</button><button class="tg big" data-k="dn">I am driving now</button><button class="tg big" data-k="no">No, I did not drive</button><div class="note">For example as a passenger, or on a ferry or train.</div>`);
  mcb={no:moX,dn:()=>{moX();setAct('d')},y:()=>tkSince(from,act,geo,'TachoGuard had you on '+tkLow(act)+' since '+hm(from)+'.')}}
 /* fill in from a time up to now, during a shift, keeping the current activity running afterwards */
-function tkSince(from,act,geo,lead){const n=Date.now();acctAsk({from,to:n,def:act,geo,mid:true,title:'Since '+hm(from),lead,ok:'Save',cancel:moX,
-  done:E=>{snap=JSON.stringify(st);const a0=st.active,t0=st.act;if(from>a0){st.act=t0;st.sessions.push(rec(a0,from))}st.active=n;st.act=t0;tkPut(E,from,n);save();moX();render();
-   flash=`Saved. ${TKN[act]} carries on from now: if you are doing something else now, tap it below. <button class="tg" data-ua="1" style="margin-left:6px">Undo</button>`;usnap=snap;setTimeout(()=>{flash='';live()},12000);live()}})}
+function tkSince(from,act,geo,lead,x){const n=Date.now();x=x||{};acctAsk(Object.assign({from,to:n,def:act,geo,mid:true,title:'Since '+hm(from),lead,ok:'Save',cancel:moX,nowAsk:true,
+  done:(E,now)=>{snap=JSON.stringify(st);const a0=st.active,t0=st.act;if(from>a0){st.act=t0;st.sessions.push(rec(a0,from))}st.active=n;st.act=t0;tkPut(E,from,n);if(x.onDone)x.onDone();
+   /* what you are doing now runs from now */let nw=now||act;if(nw==='d'&&!isTc())nw='x';const same=nw===t0||(nw==='d'&&t0==='x')||(nw==='x'&&t0==='d');
+   if(!same){if(t0==='d'&&typeof gpsOff==='function')gpsOff();st.act=nw;st.pcd=0;st.ad=0;st.as=st.ae=null;if(nw==='d'&&typeof gpsOn==='function')gpsOn()}
+   st.sessions.sort((a,b)=>a.s-b.s);save();moX();render();
+   flash=`Saved. ${TKN[st.act]||NM[st.act]} ${same?'carries on':'started'} from now${same?': if you are doing something else now, tap it below':''}. <button class="tg" data-ua="1" style="margin-left:6px">Undo</button>`;usnap=snap;setTimeout(()=>{flash='';live()},12000);live();if(st.act==='r')setTimeout(brkPlanAsk,80)}},x))}
 function tkAwayAsk(prev,from,act,geo){const n=Date.now(),moved=geo&&geo.mi>=1.5,still=geo&&geo.mi<1.5&&act==='d'&&n-from>=45*M;
- const hint=moved&&act!=='d'?`<p>You have moved since then, so you may have been driving.</p>`:still?`<p>You have hardly moved, so you may have been on a break or doing other work.</p>`:'';
- const yes=`<button class="tg big${moved&&act!=='d'||still?'':' fpri'}" data-k="y">Yes, ${tkLow(act)} the whole time</button>`,nn=`<button class="tg big${moved&&act!=='d'||still?' fpri':''}" data-k="nn">No, I did other things too</button>`;
- mo(`<h3>Welcome Back</h3><p>You last had TachoGuard open at <b>${hm(prev)}</b>, ${tkF((n-prev)/M)} ago. Since ${hm(from)} it has been counting <b>${TKN[act]}</b>.</p>${geo?`<p>${geo.txt.replace(', so it is filled in below. Change it if it is wrong','')}</p>`:''}${hint}<p>Is that what you were doing all that time?</p>${moved&&act!=='d'||still?nn+yes:yes+nn}${isTc()?'<button class="tg big" data-k="tc">🔍 Check against my tacho instead</button><button class="tg big" data-k="dw">🧭 Fill in my day drop by drop</button>':''}<button class="tg big" data-k="no">Ask me later</button>`);
- mcb={no:()=>{try{localStorage.setItem(TKSEEN,String(prev))}catch(e){}moX()},y:moX,tc:()=>{moX();tcCheck()},dw:()=>{moX();tkDrops()},nn:()=>tkSince(from,act,geo,`TachoGuard had you on ${tkLow(act)} since ${hm(from)}.`)}}
+ const hint=moved&&act!=='d'?' You have moved since then, so you may have been driving.':still?' You have hardly moved, so you may have been on a break or doing other work.':'';
+ tkSince(from,act,geo,`You last had TachoGuard open at <b>${hm(prev)}</b>, ${tkF((n-prev)/M)} ago. Since ${hm(from)} it has been counting <b>${TKN[act]}</b>.${hint} Roughly what have you done?`,
+  {title:'Welcome Back',allBtn:`${TKN[act]} the whole time`,allDone:moX,cancelTxt:'Ask me later',cancel:()=>{try{localStorage.setItem(TKSEEN,String(prev))}catch(e){}moX()},
+   extra:isTc()?[['tc','🔍 Check against my tacho instead',()=>{moX();tcCheck()}],['dw','🧭 Fill in my day drop by drop',()=>{moX();tkDrops()}]]:[]})}
 
 /* A whole shift in a few taps. pre (from a day in the Plan) = {day, s, e ('HH:MM'), j, dr (hours), br (minutes), oid, name}:
    the times start as planned, and what you did starts from what is already logged, else from the plan. */
@@ -641,3 +662,40 @@ function tkRulesHtml(R,head,fx){if(!R||!R.G.length)return '';fx=fx||{};
  const fix=q=>q&&q.k==='bad'?(fx.ed&&q.at?`<button type="button" class="tg rfx" data-sk="rfb:${q.at}:${q.need||15}">+ Add the ${q.need||15} minute break here</button>`:fx.day!=null?`<button type="button" class="tg rfx" data-rfx="${fx.day}:${q.at||0}">Fix it</button>`:''):'';
  const rows=R.G.map((x,i)=>R.N[i]?`<div class="rln ${R.N[i].k}"><span class="rlt">${hm(x.s)}–${hm(x.e)} ${TKI[x.t]||''} ${x.t==='p'&&x.cd?'Riding as co-driver':TKN[x.t]||''}</span><span>${R.N[i].t}</span>${fix(R.N[i])}</div>`:'').join('');
  return `<div class="rlx">${head?`<div class="rlh">${head}</div>`:''}${R.sum.map(q=>`<div class="rls ${q.k}">${q.t}${q.k==='bad'&&fx.day!=null?' '+fix({k:'bad'}):''}</div>`).join('')}${rows}</div>`}
+
+/* Starting a break: how long it will be and what comes after, so it carries on by itself if you forget to tap (st.bpl).
+   When it is due, the break is logged at that length and what you said comes next starts then; the next time the app is in
+   front of you it checks how long the break really was (st.bcf), in case a planned 15 turned into a 45. */
+function brkPlanAsk(){if(st.act!=='r'||!st.active||!$('mo').hidden)return;const s=st.active,tc=isTc(),A=st.sessions.filter(x=>x.t!=='r'&&x.e<=s+M).sort((a,b)=>a.e-b.e),lw=A[A.length-1];
+ const own=st.bpl&&st.bpl.s===s;let len=own?st.bpl.len:null,nx=own?st.bpl.nx:(lw&&lw.e>s-30*M?lw.t:'w');if(nx==='d'&&!tc)nx='x';if(nx==='x'&&tc)nx='d';
+ const K=[tc?'d':'x','w','p','e'];
+ const draw=()=>{mo(`<h3>Break From ${hm(s)}</h3><p>So TachoGuard can carry on for you if you forget to tap: how long is your break, and what are you doing after it?</p>
+  <div class="fsub">How long?</div><div class="fchips">${[15,30,45,60].map(m=>`<button type="button" class="fchip${len===m?' on':''}" data-k="l${m}">${m} min<small> until ${hm(s+m*M)}</small></button>`).join('')}</div>
+  <div class="fsub" style="margin-top:10px">Then</div><div class="fchips">${K.map(k=>`<button type="button" class="fchip${nx===k?' on':''}" data-k="n${k}">${k==='e'?'🏁 End my shift':TKI[k]+' '+TKN[k]}</button>`).join('')}</div>
+  ${len?`<div class="note" style="margin-top:8px">At <b>${hm(s+len*M)}</b> ${nx==='e'?`your shift ends, at ${hm(s)} when the break started, and your daily rest counts from then`:`<b>${TKN[nx].toLowerCase()}</b> starts by itself`}. Tap something before then to change it. Next time you open TachoGuard it checks how long the break really was.</div>`:''}
+  <button class="tg big fpri" data-k="ok"${len?'':' disabled'}>Save</button><button class="tg big" data-k="no">Not sure, I will tap when I am back</button>`);
+  mcb={no:()=>{delete st.bpl;save();moX()},ok:()=>{st.bpl={s,len,nx};save();moX();render();const m=`Break until ${hm(s+len*M)}, then ${nx==='e'?'your shift ends':TKN[nx].toLowerCase()+' carries on by itself'}.`;flash=m;setTimeout(()=>{if(flash===m){flash='';live()}},8000);live()}};
+  [15,30,45,60].forEach(m=>mcb['l'+m]=()=>{len=m;draw()});K.forEach(k=>mcb['n'+k]=()=>{nx=k;draw()})};draw()}
+function bplTick(){const b=st.bpl;if(!b)return;if(st.act!=='r'||st.active!==b.s){delete st.bpl;save();return}const n=Date.now(),e=b.s+b.len*M;if(n<e)return;delete st.bpl;
+ if(b.nx==='e'){st.active=null;st.act=null;st.ad=0;st.as=st.ae=null;st.se=b.s;st.bcf={s:b.s,len:b.len,nx:'e'}}
+ else{st.sessions.push({s:b.s,e,t:'r'});let t=b.nx;if(t==='d'&&!isTc())t='x';if(t==='x'&&isTc())t='d';st.active=e;st.act=t;st.pcd=0;st.ad=0;st.as=st.ae=null;if(t==='d'&&!document.hidden&&typeof gpsOn==='function')gpsOn();st.bcf={s:b.s,e,len:b.len,nx:t}}
+ st.sessions.sort((a,b)=>a.s-b.s);save();render()}
+function bcfAsk(){const c=st.bcf;if(!c||document.hidden||!$('mo').hidden)return;const n=Date.now();if(n-c.s>18*H){delete st.bcf;save();return}
+ const fin=m=>{delete st.bcf;save();moX();render();if(m){flash=m;setTimeout(()=>{if(flash===m){flash='';live()}},10000);live()}setTimeout(tkAway,400)};
+ if(c.nx==='e'){mo(`<h3>Shift Ended</h3><p>You started a break at <b>${hm(c.s)}</b> and said your shift would end after it, so TachoGuard ended your shift at ${hm(c.s)}. Your daily rest counts from then.</p><button class="tg big fpri" data-k="ok">Yes, that is right</button><button class="tg big" data-k="on">No, I carried on working after the break</button>`);
+  mcb={no:()=>fin(),ok:()=>fin(),on:()=>{delete st.bcf;delete st.se;st.active=c.s;st.act='r';save();moX();render();breakLen(c.s)}};return}
+ let L=c.len;
+ const still=()=>{delete st.bcf;if(st.act==='d'&&typeof gpsOff==='function')gpsOff();st.sessions=st.sessions.filter(x=>!(x.s>=c.s&&x.e<=n+M));st.active=c.s;st.act='r';st.ad=0;st.as=st.ae=null;save();moX();render();brkPlanAsk()};
+ const apply=m=>{if(m===c.len){fin();return}const e2=c.s+m*M;if(e2>=n-M){still();return}const br=st.sessions.find(x=>x.t==='r'&&x.s===c.s),f=st.sessions.find(x=>x.t!=='r'&&x.s===c.e);
+  if(!br||!(st.active===c.e&&st.act!=='r'||f&&e2<f.e)){fin('Other things are logged after that break, so change it with Edit shift on Today.');return}
+  const sv=JSON.stringify(st);br.e=e2;if(st.active===c.e&&st.act!=='r')st.active=e2;else f.s=e2;if(typeof fixOv==='function')fixOv();usnap=sv;snap=sv;
+  fin(`Break changed to ${m} minutes, ${hm(c.s)}–${hm(e2)}. <button class="tg" data-ua="1" style="margin-left:6px">Undo</button>`)};
+ const draw=()=>{mo(`<h3>How Long Was Your Break?</h3><p>Your break started at <b>${hm(c.s)}</b> and you planned <b>${c.len} minutes</b>, so at ${hm(c.e)} TachoGuard carried on with <b>${TKN[c.nx].toLowerCase()}</b>. Was it that long?</p>
+  <div class="fchips">${[15,20,30,45,60].filter(m=>c.s+m*M<n).map(m=>`<button type="button" class="fchip${L===m?' on':''}" data-k="l${m}">${m} min<small> to ${hm(c.s+m*M)}</small></button>`).join('')}</div>
+  <div class="tr" style="margin-top:8px"><label>Or it ended at<input type="time" id="bcfe"></label><button class="tg" data-k="at">Use time</button></div><div class="note bad" id="bcferr"></div>
+  <button class="tg big fpri" data-k="ok">${L===c.len?`Yes, ${c.len} minutes`:`Save: ${L} minutes, ${hm(c.s)}–${hm(c.s+L*M)}`}</button><button class="tg big" data-k="still">I am still on my break</button>`);
+  mcb={no:()=>fin(),ok:()=>apply(L),still,at:()=>{const v=$('bcfe').value;if(!v){$('bcferr').textContent='Enter when it ended.';return}const t=nearT(v,n);if(t<=c.s+M||t>n){$('bcferr').textContent='Pick a time after '+hm(c.s)+' and not in the future.';return}apply(Math.round((t-c.s)/M))}};
+  [15,20,30,45,60].forEach(m=>mcb['l'+m]=()=>{L=m;draw()})};draw()}
+setTimeout(()=>{try{bplTick();bcfAsk()}catch(e){}},1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>{try{bplTick();bcfAsk()}catch(e){}},200)});
+setInterval(()=>{try{bplTick();if(!document.hidden)bcfAsk()}catch(e){}},20000);
