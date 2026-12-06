@@ -613,7 +613,7 @@ html.molock,html.molock body{overflow:hidden;overscroll-behavior:none}.mb,#sed,#
 <div id="sheet" hidden></div>
 <div id="mo" hidden></div>
 <script>
-const APPV='tg-2026-12-06-230';
+const APPV='tg-2026-12-06-231';
 const K='tachoguard.v1',H=3600000,M=60000;
 let st={sessions:[],active:null,act:null,ad:0,as:null,ae:null,alerts:true,gps:false,tc:{c:'',u:''},arch:{},walks:[],wd:null};
 /* make a record safe to use: wrong types from a damaged backup or account record are dropped, so the app always opens */
@@ -929,7 +929,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-ear]')||typeof
 function begin(t,pl){
  /* a new shift started after its planned start time: ask if it really started on time (pl: already asked) */
  if(!pl&&!bd&&t!=='r'&&typeof tkStartAsk==='function'){const A0=all(),l0=A0[A0.length-1],o=typeof plDue==='function'?plDue():null;if(o||!l0||Date.now()-l0.e>=9*H){tkStartAsk(t,o);return}}
- moX();const us=snap,sw1=swNow;swNow=0;if(us){const msg=NM[t]+' started at '+hm(bd||Date.now())+'. <button class="tg" data-ua="1" style="margin-left:6px">Undo</button>'+(sw1?' <button class="tg" data-ear="1" style="margin-left:6px">Earlier?</button>':'');flash=msg;usnap=us;setTimeout(()=>{if(flash===msg){flash='';usnap=null;live()}},12000)}st.active=Date.now();st.act=t;st.pcd=t==='p'&&coNext?1:0;coNext=0;if(bd){const x=bd;bd=0;st.sessions=st.sessions.filter(y=>!(y.e>x&&y.s>=x));st.sessions.forEach(y=>{if(y.e>x)y.e=x});st.active=x;if(st.rs&&x<st.rs)st.rs=x}if(t==='d'){gpsOn();wake()}save();render();setTimeout(tcAsk,50)}
+ moX();const us=snap,sw1=swNow;swNow=0;if(us){const msg=NM[t]+' started at '+hm(bd||Date.now())+'. <button class="tg" data-ua="1" style="margin-left:6px">Undo</button>'+(sw1?' <button class="tg" data-ear="1" style="margin-left:6px">Earlier?</button>':'');flash=msg;usnap=us;setTimeout(()=>{if(flash===msg){flash='';usnap=null;live()}},12000)}st.active=Date.now();st.act=t;st.pcd=t==='p'&&coNext?1:0;coNext=0;if(bd){const x=bd;bd=0;st.sessions=st.sessions.filter(y=>!(y.e>x&&y.s>=x));st.sessions.forEach(y=>{if(y.e>x)y.e=x});st.active=x;if(st.rs&&x<st.rs)st.rs=x}if(t==='d'){gpsOn();wake()}save();render();setTimeout(tcAsk,50);/* a break: how long, and what comes after */if(t==='r'&&typeof brkPlanAsk==='function')setTimeout(brkPlanAsk,120)}
 /* Forgot to tap: something you are doing now (a break, say) really started a while ago. It runs from then; what was running
    before stops at that time, and anything logged after it is replaced. */
 function earlyAsk(t0){if(!st.active)return;const n=Date.now(),A=all().filter(x=>x.t!=='r'),ss=A.length?shiftStart(A):st.active;let t=t0||(st.act==='r'?'d':'r'),m=20,at=null;
@@ -944,7 +944,7 @@ function earlyAsk(t0){if(!st.active)return;const n=Date.now(),A=all().filter(x=>
   <button class="tg big fpri" data-k="ok"${bad?' disabled':''}>${NM[t]} from ${hm(x)}</button><button class="tg big" data-k="no">Cancel</button>`);
   $('erat').onchange=e=>{if(e.target.value){at=prevT(e.target.value,n);draw()}};
   mcb={no:moX,ok:()=>{const sv=JSON.stringify(st);if(st.act&&st.active<x)st.sessions.push(rec(st.active,x));clear(x,n+M,1);if(st.act==='d'&&t!=='d')gpsOff();st.active=x;st.act=t;st.pcd=0;if(t==='d'){st.ad=0;gpsOn();wake()}
-    st.sessions.sort((a,b)=>a.s-b.s);if(typeof fixOv==='function')fixOv();save();moX();render();usnap=sv;snap=sv;flash=`${NM[t]} running since ${hm(x)}. <button class="tg" data-ua="1" style="margin-left:6px">Undo</button>`;setTimeout(()=>{if(usnap===sv){flash='';live()}},12000);live()}};
+    st.sessions.sort((a,b)=>a.s-b.s);if(typeof fixOv==='function')fixOv();save();moX();render();usnap=sv;snap=sv;flash=`${NM[t]} running since ${hm(x)}. <button class="tg" data-ua="1" style="margin-left:6px">Undo</button>`;setTimeout(()=>{if(usnap===sv){flash='';live()}},12000);live();if(t==='r'&&typeof brkPlanAsk==='function')setTimeout(brkPlanAsk,120)}};
   K.forEach(k=>mcb['t_'+k]=()=>{t=k;draw()});[5,10,15,20,30,45,60].forEach(v=>mcb['m_'+v]=()=>{m=v;at=null;draw()})};
  draw()}
 function undo(){moX();coNext=0;if(snap){const au=st.aud;st=JSON.parse(snap);snap=null;if(au>(st.aud||0))st.aud=au}if(st.act==='d'){gpsOn();wake()}save();render()}
