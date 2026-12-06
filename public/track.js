@@ -343,21 +343,22 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
     checks at the start (30 minutes) and at a vehicle swap (15), loading at a reload (30, or 45 when you emptied the vehicle too,
     or waiting when you were on POA), 15 at the end, and the rest of the work, and any waiting, across the drops. What you were
     not sure of takes the rest of the time. */
- const mkLegs=()=>{const nd=R.nd,B=R.B||splitB()||wantB(),bt=B.reduce((q,x)=>q+x,0),as=asDef(),av=Math.max(0,T()-bt),L=[];
+ const mkLegs=()=>{const nd=R.nd,B=R.B||splitB()||wantB(),bt=B.reduce((q,x)=>q+x,0),as=asDef(),L=[];
   /* the stops in order: each run's drops, with the vehicle swap or reload between runs */
-  const SK=[];R.runs.forEach((r,i)=>{if(i)SK.push(R.sep[i-1]);for(let j=0;j<r.n;j++)SK.push('x')});
+  const SK=[];R.runs.forEach((r,i)=>{if(i)SK.push(R.sep[i-1]);for(let j=0;j<r.n;j++)SK.push('x')});const rbT=R.lh==='r'?SK.filter(k=>k==='l').length*30:0,av=Math.max(0,T()-bt-rbT);
   const on={D:SK.length>0||R.dr||R.mm,W:R.wk,P:R.pa},val={D:on.D?R.tD:0,W:on.W?R.tW:0,P:on.P?R.tP:0},wt={D:.55,W:.35,P:.1};
+  /* waiting at a reload is POA even when you did not mention POA */const PF0=R.lh==='p'?SK.filter(k=>k==='l').length*30:0;if(PF0&&(val.P===null||val.P<PF0)){on.P=true;val.P=PF0}
   let known=0,wsum=0;Object.keys(val).forEach(k=>{if(val[k]!==null)known+=val[k];else if(on[k])wsum+=wt[k]});const rest=Math.max(0,av-known);
   Object.keys(val).forEach(k=>{if(val[k]===null)val[k]=on[k]&&wsum?rest*wt[k]/wsum:0});
   if(!SK.length&&!R.dr&&!R.mm){L.push({k:'s',m:Math.max(0,val.W),w:Math.max(0,val.P)});L.push({k:'d',m:0,as});L.push({k:'e',m:0,w:0})}
   else{/* work: the fixed parts first, scaled down if there is not enough, then the drops share what is left */
-   /* a vehicle check before each vehicle is used and after it: the start has the first one and loading, a swap has the after check on one and the before check on the next, the end has the last after check */const ck=R.chk||15,fx={s:ck+15,e:ck,v:2*ck,l:R.lh==='u'?45:R.lh==='w'?30:0},F=fx.s+fx.e+SK.reduce((q,k)=>q+(k==='v'?fx.v:k==='l'?fx.l:0),0),sc=F>0?Math.min(1,val.W/F):0,wx=nd?Math.max(0,val.W-F*sc)/nd:0;
+   /* a vehicle check before each vehicle is used and after it: the start has the first one and loading, a swap has the after check on one and the before check on the next, the end has the last after check */const ck=R.chk||15,fx={s:ck+15,e:ck,v:2*ck,l:R.lh==='u'||R.lh==='w'?30:0},F=fx.s+fx.e+SK.reduce((q,k)=>q+(k==='v'?fx.v:k==='l'?fx.l:0),0),sc=F>0?Math.min(1,val.W/F):0,wx=nd?Math.max(0,val.W-F*sc)/nd:0;
    const pl=R.lh==='p'?30:0,PF=SK.filter(k=>k==='l').length*pl,psc=PF>0?Math.min(1,val.P/PF):0,px=nd?Math.max(0,val.P-PF*psc)/nd:0;
-   const N=SK.length+1,dv=val.D/N;
+   const nl=SK.filter(k=>k==='l').length,dvT=R.lh==='d'?nl*30:0,N=SK.length+1,dv=Math.max(0,val.D-dvT)/N;
    L.push({k:'s',m:r5(fx.s*sc),w:!nd&&!PF?r5(val.P):0});
-   SK.forEach(k=>{L.push({k:'d',m:r5(dv),as});L.push({k,m:r5(k==='x'?wx:k==='v'?fx.v*sc:fx.l*sc),w:r5(k==='x'?px:k==='l'?pl*psc:0)})});
+   SK.forEach(k=>{L.push({k:'d',m:r5(dv),as});const s0={k,m:r5(k==='x'?wx:k==='v'?fx.v*sc:fx.l*sc),w:r5(k==='x'?px:k==='l'?pl*psc:0)};/* at a reload you can be on a break or driving (a shunt, say) instead */if(k==='l'&&R.lh==='r')s0.rb=30;if(k==='l'&&R.lh==='d')s0.dv=30;L.push(s0)});
    L.push({k:'d',m:r5(dv),as});L.push({k:'e',m:r5(fx.e*sc),w:0});
-   /* what the rounding left goes on the drive back (or the start), so it adds up */const lf=Math.round(T()-bt-L.reduce((q,x)=>q+x.m+(x.w||0),0));if(lf){const g=L[L.length-2];if(g.m+lf>=0)g.m+=lf;else L[0].m=Math.max(0,L[0].m+lf)}}
+   /* what the rounding left goes on the drive back (or the start), so it adds up */const lf=Math.round(T()-bt-L.reduce((q,x)=>q+x.m+(x.w||0)+(x.rb||0)+(x.dv||0),0));if(lf){const g=L[L.length-2];if(g.m+lf>=0)g.m+=lf;else L[0].m=Math.max(0,L[0].m+lf)}}
   R.L=L;R.P={};R.B=B};
  /* what is already logged in that time, as parts of the day: a break always ends a part, so the log comes back as it was */
  const fromLog=()=>{/* the entries as saved (all() shows a co-driver's first 45 minutes as a break), and what is running now */const S0=st.sessions.concat(actOn?[{s:st.active,e:Date.now(),t:st.act,cd:st.act==='p'&&st.pcd?1:0,mm:mmOn()?1:0}]:[]),A=S0.filter(x=>x.e>from&&x.s<to).map(x=>Object.assign({},x,{s:Math.max(x.s,from),e:Math.min(x.e,to)})).sort((x,y)=>x.s-y.s),W=A.filter(x=>x.t!=='r');
@@ -376,12 +377,12 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   /* a start before the first thing logged: that time is other work at the start */const g0=(W[0].s-from)/M;if(g0>=1){L.unshift(stop('s',g0));off++}else from=W[0].s;
   /* and a finish within a minute of the last thing logged is that finish */const le=Math.max(...W.map(x=>x.e));if(!(R.live&&!R.fin)&&to>le&&to-le<M)to=le;R.L=L;R.B=B;R.P={};P2.forEach((v,k)=>R.P[k]=Math.max(1,Math.min(L.length-1,v+off)));
   R.nd=L.filter((x,i)=>x.k==='x'&&L[i-1].k!=='x').length;R.runs=[{n:R.nd}];R.sep=[];R.nv=R.nl=0;R.dr=L.some(x=>x.k==='d'&&x.as==='d');if(W.some(x=>x.mm||x.cd))R.mm=true;if(B.length)R.br=true;return true};
- const legT=x=>x.m+(x.w||0),used=()=>R.L.reduce((q,x)=>q+legT(x),0)+(R.B||[]).reduce((q,x)=>q+x,0);
+ const legT=x=>x.m+(x.w||0)+(x.rb||0)+(x.dv||0),used=()=>R.L.reduce((q,x)=>q+legT(x),0)+(R.B||[]).reduce((q,x)=>q+x,0);
  /* names, from where each part sits: a drive goes to the next drop, or back to the depot */
  const lbl=i=>{const L=R.L,x=L[i],wt=y=>y.k!=='d'&&!y.m&&y.w>0,p=L[i-1],cont=p&&p.k===x.k&&wt(p)===wt(x)?' (carried on)':'';
   /* a drop split by a break or by waiting is still one drop */const dropNo=j=>L.slice(0,j+1).filter((y,q)=>y.k==='x'&&!(L[q-1]&&L[q-1].k==='x')).length;
   if(x.k==='v')return (wt(x)?'Waiting (POA) at the vehicle swap':'Vehicle swap: checks on both vehicles')+cont;
-  if(x.k==='l')return (wt(x)?'Reload: waiting (POA)':R.lh==='u'?'Reload: unloading and loading':'Reload: loading')+cont;
+  if(x.k==='l')return (wt(x)?'Reload: waiting (POA)':x.dv&&!x.m?'Reload: driving':x.rb&&!x.m?'Reload: break':'Reload: other work')+cont;
   if(x.k!=='d'){const at=x.k==='s'?(R.nd||L.some(y=>y.k==='d'&&y.m>0)?'at the depot':''):x.k==='e'?'back at the depot':'at drop '+dropNo(i);
    if(wt(x))return 'Waiting (POA)'+(at?' '+at:'')+cont;
    return (x.k==='s'?(at?'At the depot: vehicle check and loading':'Your day'):x.k==='e'?'Back at the depot: vehicle check, paperwork':'Drop '+dropNo(i))+cont}
@@ -389,16 +390,16 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   return (nx==='x'?w+' to drop '+dropNo(j):nx==='v'?w+' to swap vehicles':nx==='l'?w+' back for a reload':w+' back to the depot')+cont};
  /* where each break goes: before part i. Where a limit would be passed, else spread through the day */
  const autoPos=()=>{const L=R.L,B=R.B||[],pos=[],tot=L.reduce((q,x)=>q+legT(x),0);let d=0,rn=0,half=false,t=0,k=0;
-  const drv=x=>x.k==='d'&&x.as==='d'?x.m:0,wkm=x=>x.k==='d'?(x.as==='d'||x.as==='x'||x.as==='w'?x.m:0):x.m;
+  const drv=x=>x.k==='d'?(x.as==='d'?x.m:0):(x.dv||0),wkm=x=>x.k==='d'?(x.as==='d'||x.as==='x'||x.as==='w'?x.m:0):x.m+(x.dv||0);
   for(let i=0;i<L.length;i++){const x=L[i];
    while(i>0&&k<B.length&&(R.P[k]!==undefined?R.P[k]===i:(d+drv(x)>270||rn+wkm(x)>360||t>=tot*(k+1)/(B.length+1)))){const b=B[k];pos.push(i);
     if(b>=45){d=0;rn=0;half=false}else if(b>=30){rn=0;if(half){d=0;half=false}}else{rn=0;if(d>0)half=true}k++}
-   d+=drv(x);rn+=wkm(x);t+=legT(x)}
+   d+=drv(x);rn+=wkm(x);t+=legT(x);/* a break taken at a reload counts like any other break */if(x.rb>=45){d=0;rn=0;half=false}else if(x.rb>=30){rn=0;if(half){d=0;half=false}}else if(x.rb>=15){rn=0;if(d>0)half=true}}
   while(k<B.length){pos.push(R.P[k]!==undefined?R.P[k]:L.length-1);k++}return pos};
  const build=()=>{const E=[],B=R.B||[],P=autoPos();let c=from;
   const job=o=>{if(jobsOn()&&jb)o.j=jb;if(jobsOn())o.c=o.t==='d'||tc?1:0;if(R.mm)o.mm=1;return o};
   const add=(t,m,cd)=>{if(m<=0)return;const l=E[E.length-1];if(l&&l.t===t&&l.e===c&&!!l.cd===!!cd)l.e+=m*M;else{const o=job({s:c,e:c+m*M,t});if(cd)o.cd=1;E.push(o)}c+=m*M};
-  R.L.forEach((x,i)=>{B.forEach((b,k)=>{if(P[k]===i){E.push({s:c,e:c+b*M,t:'r'});c+=b*M}});if(x.k==='d')add(x.as==='c'?'p':x.as,x.m,x.as==='c');else{add('p',x.w||0);add('w',x.m)}});
+  R.L.forEach((x,i)=>{B.forEach((b,k)=>{if(P[k]===i){E.push({s:c,e:c+b*M,t:'r'});c+=b*M}});if(x.k==='d')add(x.as==='c'?'p':x.as,x.m,x.as==='c');else{add('p',x.w||0);add('w',x.m);if(x.dv){const a0=asDef();add(a0==='c'?'p':a0,x.dv,a0==='c')}if(x.rb){E.push({s:c,e:c+x.rb*M,t:'r'});c+=x.rb*M}}});
   if(c>to+3e4)return null;if(to-c>=1000)add('w',(to-c)/M);E.forEach(x=>{if(x.e>to)x.e=to});/* a break at the very end is just the start of your rest */while(E.length&&E[E.length-1].t==='r')E.pop();return E.filter(x=>x.e>x.s)};
  const times=()=>{const B=R.B||[],P=autoPos(),out=[];let c=from;out.bk=[];R.L.forEach((x,i)=>{B.forEach((b,k)=>{if(P[k]===i){out.bk[k]=c;c+=b*M}});out.push(c);c+=legT(x)*M});return out};
  const dwSave=E=>{const sv=JSON.stringify(st);
@@ -434,16 +435,17 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   const msg=left>=5?`<b>${tkF(left)}</b> still to fill of ${tkF(sp)}`:left<=-5?`<b class="bad">${tkF(-left)} over</b> your ${tkF(sp)}. Take some off.`:`<b>Fills your ${tkF(sp)}</b>`;
   return `<div class="dwg" role="status"><div class="dwgt">${msg}</div><div class="dwgb">${bar}</div><div class="dwgk">${key}</div>${left>=5?`<div class="dwgq"><span>Put the rest in:</span>${cs.map(c=>`<button type="button" class="fchip" data-dw="g2:${c[0]}">${c[2]}</button>`).join('')}</div>${unk?'<p class="note" style="margin:4px 0 0">Anything marked not sure shares out what is left.</p>':''}`:''}</div>`};
  /* the breaks as taken, one by one: any length, in any order, so a day of 15 + 30 + 15 + 30 is exactly that */
+ const RLH=[['w','Other work'],['r','Break'],['d','Driving'],['p','POA']];
  const bks=()=>{if(!R.br)return '';const bl=R.bl;
   return `<div class="fsub">🛏 Breaks, in the order you took them</div><div class="dwbl">${bl.length?bl.map((b,k)=>`<span class="dwbp"><button type="button" data-dw="bl:m:${k}:-5" aria-label="5 minutes less">−</button>${b}m<button type="button" data-dw="bl:m:${k}:5" aria-label="5 minutes more">+</button><button type="button" data-dw="bl:x:${k}" aria-label="Remove break ${k+1}">✕</button></span>`).join('<span class="dwbs">then</span>'):'<span class="note">Not sure? Leave it and the breaks the rules need go in.</span>'}</div>
    <div class="fchips fsm">${[15,30,45,60].map(m=>chip(false,'bl:+:'+m,'+'+m)).join('')}${['15+30','15+30+15+30','45'].map(q=>chip(bl.join('+')===q,'bl:p:'+q,q.replace(/\+/g,'+'))).join('')}</div>`};
  const p1more=()=>`<div class="cs" style="margin-top:12px">Your day, roughly</div><p class="note" style="margin-top:0">All optional. Give what you know and it shares out the rest.</p>${gauge()}<div class="acq">
+  <div class="fchips fsm" style="margin:0 0 6px"><button type="button" class="fchip" data-dw="ra:v">+ Vehicle swap</button><button type="button" class="fchip" data-dw="ra:l">+ Reload</button></div>
   ${R.runs.map((r,i)=>{const vn=1+R.sep.slice(0,i).filter(k=>k==='v').length,ln=R.sep.slice(0,i).filter(k=>k==='l').length,many=R.runs.length>1;
    return (i?`<div class="dwsep"><span>${R.sep[i-1]==='v'?'🔄 Then a vehicle swap':'📥 Then a reload'}</span><span class="dwmv"><button type="button" data-dw="rs:${i-1}" aria-label="Change to a ${R.sep[i-1]==='v'?'reload':'vehicle swap'}">${R.sep[i-1]==='v'?'Make it a reload':'Make it a swap'}</button><button type="button" data-dw="rx:${i-1}" aria-label="Remove">✕</button></span></div>`:'')
     +`<div class="dwq"><span>📦 Drops${many?` on run ${i+1}`:''}${many&&R.sep.includes('v')?` <small>(vehicle ${vn}${ln?', after reload '+ln:''})</small>`:many&&ln?` <small>(after reload ${ln})</small>`:''}</span><span class="dws"><button type="button" data-dw="rn:${i}:-1" aria-label="One fewer drop">−</button><b>${r.n}</b><button type="button" data-dw="rn:${i}:1" aria-label="One more drop">+</button></span></div>`}).join('')}
-  <div class="fchips fsm" style="margin-top:6px"><button type="button" class="fchip" data-dw="ra:v">+ Vehicle swap</button><button type="button" class="fchip" data-dw="ra:l">+ Reload</button></div>
   ${R.nv?`<div class="fsub">🔍 One vehicle check takes</div><div class="fchips fsm">${[10,15,20,30].map(m=>chip(R.chk===m,'ck:'+m,m+' min')).join('')}</div><p class="note" style="margin:2px 0 0">A check before and after each vehicle: with ${R.nv+1} vehicles that is ${tkF(2*(R.nv+1)*R.chk)} of checks.</p>`:''}
-  ${R.nl?`<div class="fsub">At a reload you were mostly</div><div class="fchips fsm">${chip(R.lh==='w','lh:w','Loading (other work)')}${chip(R.lh==='u','lh:u','Emptying and loading')}${chip(R.lh==='p','lh:p','Waiting (POA)')}</div>`:''}
+  ${R.nl?`<div class="fsub">At a reload you were mostly on</div><div class="fchips fsm">${RLH.map(([k,t])=>chip(R.lh===k||(k==='w'&&R.lh==='u'),'lh:'+k,t)).join('')}</div>`:''}
   ${R.dr?amt('tD','🚛 Driving',240):R.mm?amt('tD','👥 On the road, co-driver driving',240):''}
   ${R.wk?amt('tW','⚒ Other work',120):''}
   ${yn('pa','⏳ Any POA (waiting, or riding as co-driver)?',R.pa)}${R.pa?amt('tP','⏳ POA',60):''}
@@ -511,7 +513,7 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
    /* redraw where you are, not back at the top */keepSc(page1)}};
  const stp=(i,f,m,lab)=>`<span class="dws"><button type="button" data-dw="m:${i}:${f}:-15" aria-label="15 minutes less">−15</button><button type="button" data-dw="m:${i}:${f}:-5" aria-label="5 minutes less">−5</button><b aria-label="${esc(lab)}">${tkF(m)}</b><button type="button" data-dw="m:${i}:${f}:5" aria-label="5 minutes more">+5</button><button type="button" data-dw="m:${i}:${f}:15" aria-label="15 minutes more">+15</button></span>`;
  /* totals by kind, as the parts stand now */
- const legsOf=c=>c==='d'?R.L.filter(x=>x.k==='d'):R.L.filter(x=>x.k!=='d'),fOf=c=>c==='p'?'w':'m',totOf=c=>legsOf(c).reduce((q,x)=>q+(x[fOf(c)]||0),0);
+ const legsOf=c=>c==='d'?R.L.filter(x=>x.k==='d'):R.L.filter(x=>x.k!=='d'),fOf=c=>c==='p'?'w':'m',totOf=c=>legsOf(c).reduce((q,x)=>q+(x[fOf(c)]||0),0)+(c==='d'?R.L.reduce((q,x)=>q+(x.k!=='d'&&x.dv||0),0):0);
  /* change one kind by d minutes, shared over its parts in proportion (or the drops, or the start, when it has none yet); returns what was applied */
  const addTo=(c,d)=>{const f=fOf(c);let L=legsOf(c).filter(x=>!(x.lk&&x.lk[f])&&(d>0||x[f]>0));if(d>0&&!L.some(x=>x[f]>0)){const xs=R.L.filter(x=>!(x.lk&&x.lk[f])&&(c==='d'?x.k==='d':x.k==='x'));L=xs.length?xs:legsOf(c).filter(x=>!(x.lk&&x.lk[f]))}if(!L.length)return 0;
   const tot=L.reduce((q,x)=>q+(x[f]||0),0)||L.length;let left=d;L.forEach((x,j)=>{const want=j===L.length-1?left:Math.round(d*((x[f]||0)||(tot===L.length?1:0))/tot);const nv=Math.max(0,(x[f]||0)+want);left-=nv-(x[f]||0);x[f]=nv});return d-left};
@@ -532,14 +534,14 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
    const mvb=i>0&&i<R.L.length-1?`<span class="dwud"><button type="button" data-dw="mu:${i}:-1"${i>1?'':' disabled'} aria-label="Move earlier">↑</button><button type="button" data-dw="mu:${i}:1"${i<R.L.length-2?'':' disabled'} aria-label="Move later">↓</button></span>`:'';
    const lb=legBad[i],lbh=lb?`<div class="dwbh" role="alert">${esc(lb.t)}${i>0&&legT(x)>=lb.need?` <button type="button" class="tg" data-dw="addb:${i}:${lb.need}">+ Add a ${lb.need} minute break before this</button>`:''}</div>`:'';
    return bs+`<div class="dwl dw-${x.k==='v'||x.k==='l'?'x':x.k}${lb?' bad':''}"><div class="dwh"><span>${ico[x.k]} ${esc(lbl(i))}</span><small>${legT(x)?hm(st0)+'–'+hm(en):'none'}</small>${mvb}</div>${x.lk?`<div class="dwlk">✎ Set by you, so it stays as it is <button type="button" data-dw="ul:${i}">let it change</button></div>`:''}
-   ${x.k==='d'||x.m||!x.w?`${stopW&&x.w?'<div class="fsub">Other work</div>':''}${stp(i,'m',x.m,lbl(i))}`:''}
+   ${x.k==='d'||x.m||!(x.w||x.rb||x.dv)?`${stopW&&(x.w||x.rb||x.dv)?'<div class="fsub">Other work</div>':''}${stp(i,'m',x.m,lbl(i))}`:''}${x.dv?`<div class="fsub">Driving</div>${stp(i,'dv',x.dv,'Driving')}`:''}${x.rb?`<div class="fsub">Break</div>${stp(i,'rb',x.rb,'Break')}`:''}
    ${x.k==='d'&&tc?`<div class="fchips fsm" style="margin-top:6px">${opts.concat(opts.indexOf(x.as)<0?[x.as]:[]).map(a=>`<button type="button" class="fchip${x.as===a?' on':''}" data-dw="c:${i}:${a}">${asN[a]}</button>`).join('')}</div>`:''}
    ${stopW?(x.w?`<div class="fsub">Waiting (POA)</div>${stp(i,'w',x.w,'Waiting')}`:`<button type="button" class="dwa" data-dw="w:${i}">+ I was kept waiting here (POA)</button>`):''}${lbh}</div>`}).join('');
   mo(`<h3>Your Drops</h3><p>${new Date(from).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}, ${hm(from)} to ${R.live&&!R.fin?'now ('+hm(to)+')':hm(to)}: <b>${tkF(T())}</b> to fill. ${R.ov?`This finishes the shift still running in the app, at ${hm(to)}. `:''}${R.log?'It starts from what is already logged in that time. ':''}Set roughly how long each part took. Set a part to 0 if you did not do it.</p>
   ${R.live&&!R.fin?'':`<div class="tr"><label>Started<input type="time" id="dw2s" value="${hm(from)}"></label><label>Finished<input type="time" id="dw2e" value="${hm(to)}"></label></div><div class="note bad" id="dw2err"></div>`}
   ${totBar()}
-  <div class="dwcn">${[['n','📦','drop',R.nd],['nv','🔄','swap',R.nv],['nl','📥','reload',R.nl]].map(([k,ic,t,v])=>`<span class="dwcc"><span>${ic} <b>${v}</b> ${t}${v===1?'':'s'}</span><span class="dws"><button type="button" data-dw="${k}:-1" aria-label="One fewer">−</button><button type="button" data-dw="${k}:1" aria-label="One more">+</button></span></span>`).join('')}</div>
-  ${R.nl?`<div class="fchips fsm" style="margin-top:4px">${[['w','Reload: loading'],['u','Emptying and loading'],['p','Waiting (POA)']].map(([k,t])=>`<button type="button" class="fchip${R.lh===k?' on':''}" data-dw="lh:${k}">${t}</button>`).join('')}</div>`:''}
+  <div class="dwcn">${[['nl','📥','reload',R.nl],['nv','🔄','swap',R.nv],['n','📦','drop',R.nd]].map(([k,ic,t,v])=>`<span class="dwcc"><span>${ic} <b>${v}</b> ${t}${v===1?'':'s'}</span><span class="dws"><button type="button" data-dw="${k}:-1" aria-label="One fewer">−</button><button type="button" data-dw="${k}:1" aria-label="One more">+</button></span></span>`).join('')}</div>
+  ${R.nl?`<div class="fchips fsm" style="margin-top:4px"><span class="note" style="align-self:center">At a reload:</span>${RLH.map(([k,t])=>`<button type="button" class="fchip${R.lh===k||(k==='w'&&R.lh==='u')?' on':''}" data-dw="lh:${k}">${t}</button>`).join('')}</div>`:''}
   ${R.log?'<p class="note" style="margin:2px 0 0">Changing the number of drops, swaps or reloads starts the parts again with rough times.</p>':''}
   ${R.br?`<div class="dwbl" style="margin-top:6px"><span class="dwbs">🛏 Breaks:</span>${B.map((b,k)=>`<span class="dwbp"><button type="button" data-dw="bm:${k}:-5" aria-label="5 minutes less">−</button>${Math.round(b)}m<button type="button" data-dw="bm:${k}:5" aria-label="5 minutes more">+</button><button type="button" data-dw="bx:${k}" aria-label="Remove break ${k+1}">✕</button></span>`).join('')}${[15,30,45].map(m=>`<button type="button" class="fchip" data-dw="ba:${m}">+${m}</button>`).join('')}</div>`:''}
   <div class="dwlist">${rows}</div>
@@ -559,7 +561,7 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
    if(k==='m'){/* a part you change keeps your time, and the other kind of time makes room for it so the day still adds up:
      a drive is matched in other work, other work in driving, waiting in other work then driving; anything they cannot take is shown
      below to put somewhere */const x=R.L[+p[1]],f=p[2],o=x[f]||0;x[f]=Math.max(0,Math.min(16*60,o+ +p[3]));const d=x[f]-o;x.lk=Object.assign({},x.lk,{[f]:1});
-    if(d){const ord=x.k==='d'?['w','p']:f==='w'?['w','d']:['d','p'];let need=-d;for(const c of ord){if(!need)break;need-=addTo(c,need)}}}
+    if(d){const ord=x.k==='d'||f==='dv'?['w','p']:f==='w'?['w','d']:f==='rb'?['w','p','d']:['d','p'];let need=-d;for(const c of ord){if(!need)break;need-=addTo(c,need)}}}
    else if(k==='ul'){/* let the others adjust this part again */const x=R.L[+p[1]];if(x)delete x.lk}
    else if(k==='w'){R.L[+p[1]].w=15}
    else if(k==='c'){R.L[+p[1]].as=p[2]}
