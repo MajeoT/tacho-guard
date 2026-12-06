@@ -199,6 +199,7 @@ label{color:var(--mut);font-size:12.5px;letter-spacing:0}
 .alert{border-radius:var(--r)}
 .ex,.wn,.lg{border-radius:10px}
 .wn{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);border-left-width:4px}
+.tkpen{margin-top:10px;padding:12px;border-radius:12px}.tkpen>b{font-size:15px}.tkpen p{margin:4px 0 8px;font-size:13px;line-height:1.45;color:var(--mut)}.tkpen p:last-child{margin-bottom:0}.tkpi{display:flex;flex-direction:column;gap:2px;padding:7px 0;border-top:1px solid rgba(251,191,36,.25);font-size:14px}.tkpi span{font-size:13px;line-height:1.4;color:var(--mut)}
 .lg{background:var(--sub);border:1px solid var(--bd);border-left-width:4px}
 .src{border-radius:6px;border-color:var(--bd)}
 .item{border-top-color:var(--bd)}
@@ -364,6 +365,11 @@ html.molock,html.molock body{overflow:hidden;overscroll-behavior:none}.mb,#sed,#
 .dwlist{margin-top:8px;display:flex;flex-direction:column;gap:6px}.dwl{border:1px solid var(--bd2);border-radius:12px;padding:6px 8px}.dwl.dw-d{border-left:4px solid var(--drv,#3b82f6)}.dwl.dw-x{border-left:4px solid var(--warn,#f59e0b)}
 .dwh{display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:4px;font-weight:600}.dwh>span:first-child{flex:1}.dwh small{font-weight:500;opacity:.75;white-space:nowrap}
 .dwb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px 6px 10px;border-radius:10px;background:rgba(34,197,94,.12);font-size:14px}.dwl.bad{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}.dwb.bad{background:rgba(239,68,68,.16);outline:2px solid var(--bad)}.dwbh{margin:4px 0 0;padding:6px 10px;border-radius:10px;background:rgba(239,68,68,.1);color:var(--bad);font-size:13px;font-weight:600;line-height:1.4}.dwbh .tg{margin-left:4px}.dwsep{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;margin:4px 0;border-radius:10px;background:rgba(99,102,241,.12);font-weight:600;font-size:14px}.dwmv{display:inline-flex;gap:6px}.dwmv button{font:600 13px var(--body);color:var(--tx);background:var(--card);border:1.5px solid var(--bd2);border-radius:10px;height:34px;padding:0 10px;cursor:pointer}.dwmv button:disabled{opacity:.35;cursor:default}
+.dwr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}.dwsl{font-size:12px;font-weight:600;color:var(--mut);min-width:44px}
+.dwmini{font:600 12.5px var(--body);color:var(--tx);background:none;border:1.5px dashed var(--bd2);border-radius:999px;padding:0 11px;height:30px;cursor:pointer;margin-left:auto;white-space:nowrap}.dwmini.on{background:var(--acc);border:1.5px solid var(--acc);color:var(--onacc)}
+.dwl .dws{gap:3px}.dwl .dws button{min-width:32px;height:30px;border-radius:10px;border-width:1px;padding:0 4px}.dwl .dws b{min-width:46px;font-size:13.5px}.dwr .dwmini{padding:0 9px}.dwl{border-radius:14px;padding:7px 9px 8px}.dwl .dwh{font-size:14px;margin-bottom:3px}.dwas{margin-top:5px}
+.dwb small{color:var(--mut);font-weight:500;margin-left:4px}.dwtg{margin-top:4px}.dwtg .fchip{flex:0 0 auto}
+.tkf>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--acc);padding:8px 0 4px;list-style:none}.tkf>summary::-webkit-details-marker{display:none}.tkf>summary::before{content:'▸ '}.tkf[open]>summary::before{content:'▾ '}
 .dwa{margin-top:6px;background:none;border:1px dashed var(--bd2);border-radius:10px;padding:6px 10px;color:var(--tx);font:inherit;font-size:13px;cursor:pointer}
 .h-tcc{display:block;width:100%;margin-top:10px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px dashed rgba(255,255,255,.3);color:#cfe0f5;font:inherit;font-size:13.5px;font-weight:600;text-align:left;cursor:pointer}.h-tcc.nod{border-style:solid;border-color:#ffb020;color:#fff}.h-tcc small{font-weight:400;color:#9fb0c3}
 .bkh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:15px;color:#fff}.bkc{font-size:12px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.12);color:#dbe7f5;font-weight:700;white-space:nowrap}.bkc.due{background:#b42318;color:#fff}.bkc.ok{background:rgba(62,207,123,.22);color:#b9f5d0}
@@ -613,7 +619,7 @@ html.molock,html.molock body{overflow:hidden;overscroll-behavior:none}.mb,#sed,#
 <div id="sheet" hidden></div>
 <div id="mo" hidden></div>
 <script>
-const APPV='tg-2026-12-06-231';
+const APPV='tg-2026-12-06-232';
 const K='tachoguard.v1',H=3600000,M=60000;
 let st={sessions:[],active:null,act:null,ad:0,as:null,ae:null,alerts:true,gps:false,tc:{c:'',u:''},arch:{},walks:[],wd:null};
 /* make a record safe to use: wrong types from a damaged backup or account record are dropped, so the app always opens */
@@ -1035,9 +1041,9 @@ const audDue=(z,n)=>!!z&&n-z.e>=9*H&&(st.aud||0)<z.e&&n-z.e<10*864e5;
 function audRules(S){const out=[];if(!S.length)return out;
  const run=(T,f)=>{let m=0,d=0,q=false;S.forEach((x,i)=>{if(i){const g=x.s-S[i-1].e;if(g>=T*M||(q&&g>=(T-15)*M)){d=0;q=false}else if(g>=15*M&&d>0)q=true}if(f(x))d+=x.e-x.s;m=Math.max(m,d)});return m};
  const dr=S.filter(x=>x.t==='d').reduce((q,x)=>q+x.e-x.s,0),wk=S.filter(x=>x.t!=='p').reduce((q,x)=>q+x.e-x.s,0),sp=S[S.length-1].e-S[0].s;
- if(run(45,x=>x.t==='d')>270*M)out.push(['No 45 minute break after 4h 30m of driving','A drivers hours offence. DVSA can issue a fixed penalty of up to £300, or take it to court (a Level 4 fine). It also shows on your tachograph record.']);
+ if(run(45,x=>x.t==='d')>270*M)out.push(['No 45 minute break after 4h 30m of driving','A drivers hours offence. DVSA can issue a fixed penalty of up to £300, or take it to court, where the fine can be up to £2,500. It also shows on your tachograph record, and on your company records.']);
  {/* working time breaks: no more than 6 hours in a row, and 30 (over 6h) or 45 (over 9h) minutes of breaks in parts of 15 or more */
-  let rn=0,mx=0,brk=0;S.forEach((x,i)=>{if(i){const g=wg(S[i-1].e,x.s);if(g>=15*M){brk+=g;rn=0}}if(x.t!=='p')rn+=x.e-x.s;mx=Math.max(mx,rn)});const need=wk>9*H?45:wk>6*H?30:0,WTL='This breaks the Road Transport (Working Time) Regulations. It is a criminal offence that DVSA can enforce, and your employer can be held responsible too.';
+  let rn=0,mx=0,brk=0;S.forEach((x,i)=>{if(i){const g=wg(S[i-1].e,x.s);if(g>=15*M){brk+=g;rn=0}}if(x.t!=='p')rn+=x.e-x.s;mx=Math.max(mx,rn)});const need=wk>9*H?45:wk>6*H?30:0,WTL='This breaks the Road Transport (Working Time) Regulations. It is a criminal offence that DVSA can prosecute in court, where there is a fine, and your employer can be held responsible too.';
   if(mx>6*H)out.push(['Worked '+fmt(mx)+' in a row without a break',WTL]);else if(need&&brk<need*M)out.push(['Only '+Math.round(brk/M)+' minutes of breaks in '+fmt(wk)+' of work (needs '+need+')',WTL])}
  if(dr>10*H)out.push(['Over 10 hours of driving ('+fmt(dr)+')','Above the 10 hour daily maximum. DVSA can issue a fixed penalty of up to £300 for each offence, depending on how serious it is.']);
  {const mm=S.some(x=>x.mm);if(sp>(mm?21:15)*H)out.push(['Shift spread over '+fmt(sp),'A 9 hour daily rest cannot fit within '+(mm?'30 hours of the start, even with two drivers':'24 hours of the start')+'. A missing daily rest is a drivers hours infringement.'])}
