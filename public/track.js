@@ -96,13 +96,13 @@ function tkJudge(E,from,to,goingOn){const A0=all(),keep=CDC,cc=CDC.filter(([s,e]
  E.forEach(x=>{if(x.t==='p'&&x.cd){const s2=x.s+45*M;cc.push([x.s,Math.min(x.e,s2)]);if(x.e>s2)E2.push(Object.assign({},x,{s:s2}))}else E2.push(x)});CDC=cc;
  try{const A=A0.filter(x=>x.t!=='r'&&(x.e<=from||x.s>=to)).map(x=>Object.assign({},x)).concat(E2.filter(x=>x.t!=='r')).sort((a,b)=>a.s-b.s);
  if(!A.length)return{bad:[],next:''};let i=A.length-1;while(i>0&&A[i].s-A[i-1].e<9*H)i--;const S=A.slice(i).filter(x=>x.s<to+1);
- const bad=typeof audRules==='function'?audRules(S).map(r=>r[0]):[];let next='';CDC=cc;
+ const pen=typeof audRules==='function'?audRules(S):[],bad=pen.map(r=>r[0]);let next='';CDC=cc;
  if(goingOn){const tc=isTc();let d=0,p=false,rn=0,tot=0,brkT=0;S.forEach((x,k)=>{if(k){const g=x.s-S[k-1].e,gw=wg(S[k-1].e,x.s);if(g>=45*M||(p&&g>=30*M)){d=0;p=false}else if(g>=15*M&&d>0)p=true;if(gw>=15*M){brkT+=gw;rn=0}}if(x.t==='d')d+=x.e-x.s;if(x.t!=='p'){rn+=x.e-x.s;tot+=x.e-x.s}});
   const L=[];if(tc&&d>0)L.push([270*M-d,'you reach 4h 30m of driving since your last full break',p?'30 minutes, to finish the 15 you had':'45 minutes, or 15 now and 30 later']);
   L.push([6*H-rn,'you reach 6 hours of work in a row','at least 15 minutes']);L.sort((a,b)=>a[0]-b[0]);const k=L[0];
   next=k[0]<=0?`☕ Take a break now: ${k[1].replace('you reach','you have reached')}. It needs to be ${k[2]}.`:`☕ Next break by <b>${hm(to+k[0])}</b>, because by then ${k[1]}. It needs to be ${k[2]}.`;
   const need=tot>9*H?45:tot>6*H?30:0;if(need&&brkT<need*M)next+=` Over ${need===45?'9':'6'} hours of work you need ${need} minutes of breaks in all; you have had ${Math.round(brkT/M)}.`}
- return{bad,next}}finally{CDC=keep}}
+ return{bad,next,pen}}finally{CDC=keep}}
 
 /* The screen: o = {from, to, def (the main activity, other work if not given), title, lead, ok (button text), done(E), back, quick} */
 function acctAsk(o){tkJ=o.j||null;const tc=o.j?jobC(o.j).tc!==false:isTc(),T=(o.to-o.from)/M,def=o.def||'w';
@@ -141,10 +141,10 @@ function acctAsk(o){tkJ=o.j||null;const tc=o.j?jobC(o.j).tc!==false:isTc(),T=(o.
   </div><div class="fsum">${rest<0?`<span class="bad">That adds up to more than ${tkF(T)}. Take some off.</span>`:`${TKI[def]} ${TKN[def]}: <b>${tkF(rest)}</b> (the rest)`}</div>
   ${o.nowAsk?`<div class="fsub" style="margin-top:10px">What are you doing now?</div><div class="fchips fsm">${[...(tc?['d']:[]),'w','p','r'].map(k=>`<button type="button" class="fchip${(nowA||def)===k?' on':''}" data-ak="nw:${k}">${TKI[k]} ${TKN[k]}</button>`).join('')}</div>`:''}
   ${E?tkLogView(E,o.from,o.to):''}
-  ${J&&J.bad.length?`<div class="wn" style="margin-top:8px"><b>⚠ With these answers:</b> ${J.bad.join('. ')}. If this is what really happened, save it so your record is honest.</div>`:''}
+  ${J&&J.pen&&J.pen.length?tkPen(J.pen):''}
   ${J&&J.next?`<div class="note" style="margin-top:8px">${J.next}</div>`:''}
-  <div class="note bad" id="akerr"></div><button class="tg big fpri" data-k="ok"${rest<0?' disabled':''}>${o.ok||'Save'}</button>${(o.extra||[]).map(([k,l])=>`<button class="tg big" data-k="x_${k}">${l}</button>`).join('')}${o.back?'<button class="tg big" data-k="bk">← Back</button>':''}<button class="tg big" data-k="no">${o.cancelTxt||'Cancel'}</button>`);
-  mcb={no:o.cancel||undo,bk:o.back,all:o.allDone,ok:()=>{if(!E){$('akerr').textContent='Those times do not fit. Check the amounts.';return}o.done(E,nowA||def)}};(o.extra||[]).forEach(([k,,f])=>mcb['x_'+k]=f)};
+  <div class="note bad" id="akerr"></div><button class="tg big fpri" data-k="ok"${rest<0?' disabled':''}>${o.ok||'Save'}${J&&J.pen&&J.pen.length?' as it is':''}</button>${(o.extra||[]).map(([k,l])=>`<button class="tg big" data-k="x_${k}">${l}</button>`).join('')}${o.back?'<button class="tg big" data-k="bk">← Back</button>':''}<button class="tg big" data-k="no">${o.cancelTxt||'Cancel'}</button>`);
+  mcb={no:o.cancel||undo,bk:o.back,all:o.allDone,ok:()=>{if(!E){$('akerr').textContent='Those times do not fit. Check the amounts.';return}o.done(E,nowA||def);if(J&&J.pen&&J.pen.length)tkAck(o.from,o.to)}};(o.extra||[]).forEach(([k,,f])=>mcb['x_'+k]=f)};
  const ev=e=>{const b=e.target.closest('[data-ak]');if(!b||!$('mo').contains(b))return;const[k,a,v]=b.dataset.ak.split(':');
   if(k==='t'&&a==='m'){mm2=b.tagName==='INPUT'?b.checked:!mm2;if(mm2&&!on.p){on.p=true;amt.p=Math.min(180,Math.floor(T/15)*15)||15}}
   else if(k==='f')pf=a==='1';
@@ -159,13 +159,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ak]');if(t
 document.addEventListener('change',e=>{if(tkEv&&e.target.closest&&e.target.closest('[data-ak]')&&!$('mo').hidden)tkEv(e)});
 
 /* The entries as they will go in the log: a bar from start to finish in the activity colours, then one line per entry */
-function tkLogView(E,from,to){const L=E.slice().sort((a,b)=>a.s-b.s),seg=[];let c=from;
+function tkLogView(E,from,to,fold){const L=E.slice().sort((a,b)=>a.s-b.s),seg=[];let c=from;
  L.forEach(x=>{if(x.s>c+M/2)seg.push({s:c,e:x.s,t:'r',gap:1});seg.push(x);c=Math.max(c,x.e)});if(to>c+M/2)seg.push({s:c,e:to,t:'r',gap:1});
  const tot=k=>seg.filter(x=>x.t===k).reduce((q,x)=>q+x.e-x.s,0);
  return `<div class="tkl"><div class="tkh"><b>How it goes in your log</b><span>${['d','x','w','p','r'].filter(k=>tot(k)>0).map(k=>`<span class="tkk"><i class="k-${k}"></i>${TKN[k]} ${tkF(tot(k)/M)}</span>`).join('')}</span></div>
  <div class="tkb" aria-hidden="true">${seg.map(x=>`<i class="k-${x.t}" style="flex:${Math.max(1,Math.round((x.e-x.s)/M))} 0 0"></i>`).join('')}</div><div class="tkt"><span>${hm(from)}</span><span>${hm(to)}</span></div>
  ${(()=>{/* what the rules make of it: a note under each part that matters, and the summary first */const R=tkRules(E),Nm=new Map(R.G.map((x,i)=>[Math.round(x.s/1000),R.N[i]]));
-  return R.sum.map(q=>`<div class="rls ${q.k}">${q.t}</div>`).join('')+seg.map(x=>{const nt=Nm.get(Math.round(x.s/1000));return `<div class="tkr${x.t==='r'?' br':''}"><i class="k-${x.t}"></i><span>${TKI[x.t]} ${x.t==='p'&&x.cd?'Riding as co-driver':TKN[x.t]}</span><span class="tm">${hm(x.s)}–${hm(x.e)}<small>${tkF((x.e-x.s)/M)}</small></span></div>${nt?`<div class="rln ${nt.k}">${nt.t}</div>`:''}`}).join('')})()}
+  return R.sum.map(q=>`<div class="rls ${q.k}">${q.t}</div>`).join('')+(fold?`<details class="tkf"><summary>Each entry (${seg.length})</summary>`:'')+seg.map(x=>{const nt=Nm.get(Math.round(x.s/1000));return `<div class="tkr${x.t==='r'?' br':''}"><i class="k-${x.t}"></i><span>${TKI[x.t]} ${x.t==='p'&&x.cd?'Riding as co-driver':TKN[x.t]}</span><span class="tm">${hm(x.s)}–${hm(x.e)}<small>${tkF((x.e-x.s)/M)}</small></span></div>${nt?`<div class="rln ${nt.k}">${nt.t}</div>`:''}`}).join('')+(fold?'</details>':'')})()}
  <div class="tkn">The order is a best guess. Once saved, tap the shift on Today, or the day in the Plan, to drag the blocks into the order you really did them.</div></div>`}
 
 /* Put the entries in: everything logged in that stretch is replaced */
@@ -433,6 +433,8 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   st.sessions.sort((a,b)=>a.s-b.s);if(typeof fixOv==='function')fixOv();save();moX();render();/* the Plan and the day page show it straight away */try{if(typeof plRender==='function')plRender();if(typeof dayPage==='function'&&typeof dayView!=='undefined'&&dayView!=null)dayPage()}catch(e){}usnap=sv;snap=sv;
   flash=(R.live&&R.fin?`Shift filled in and ended: ${hm(from)} to ${hm(to)}. Daily rest is counting from ${hm(to)}.`:R.live?`Your day so far is filled in, ${hm(from)} to now. ${TKN[st.act]||NM[st.act]} carries on from now: if you are doing something else, tap it below.`:`Shift filled in: ${hm(from)} to ${hm(to)}. To change it, open it again with Fill in my day.`)+' <button class="tg" data-ua="1" style="margin-left:6px">Undo</button>';
   setTimeout(()=>{if(usnap===sv){flash='';live()}},14000);live();if(!R.live&&typeof tkRunCheck==='function')tkRunCheck()};
+ /* what you did, as toggles in one row */
+ const tgl=()=>`<div class="fchips dwtg">${[tc&&['dr','🚛','Driving'],['wk','⚒','Other work'],['br','🛏','Breaks'],['pa','◪','POA'],tc&&['mm','👥','Two drivers']].filter(Boolean).map(([k,ic,t])=>`<button type="button" class="fchip${R[k]?' on':''}" data-dw="y:${k}:${R[k]?0:1}" aria-pressed="${!!R[k]}">${R[k]?'✓':ic} ${t}</button>`).join('')}</div>`;
  const yn=(k,q,v)=>`<div class="dwq"><span>${q}</span><span class="fchips fsm"><button type="button" class="fchip${v?' on':''}" data-dw="y:${k}:1">Yes</button><button type="button" class="fchip${v?'':' on'}" data-dw="y:${k}:0">No</button></span></div>`;
  /* redraw without moving the page: keep the scroll, and if the button you tapped moved (a break moved later, say), follow it so it stays under your finger */
  const keepSc=f=>{const b=MO.querySelector('.mb'),y=b?b.scrollTop:0,k=dwTap,el=k&&MO.querySelector('[data-dw="'+k+'"]'),t0=el?el.getBoundingClientRect().top:null;f();const b2=MO.querySelector('.mb');if(!b2)return;b2.scrollTop=y;
@@ -454,13 +456,13 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   const bar=cs.map(c=>R[c[0]]?`<i style="width:${Math.min(100,R[c[0]]/sp*100)}%;background:${c[3]}"></i>`:'').join('');
   const key=cs.map(c=>`<span><i style="background:${c[3]}"></i>${c[2]} ${R[c[0]]===null?'not sure':tkF(R[c[0]])}</span>`).join('');
   const msg=left>=5?`<b>${tkF(left)}</b> still to fill of ${tkF(sp)}`:left<=-5?`<b class="bad">${tkF(-left)} over</b> your ${tkF(sp)}. Take some off.`:`<b>Fills your ${tkF(sp)}</b>`;
-  return `<div class="dwg" role="status"><div class="dwgt">${msg}</div><div class="dwgb">${bar}</div><div class="dwgk">${key}</div>${left>=5?`<div class="dwgq"><span>Put the rest in:</span>${cs.map(c=>`<button type="button" class="fchip" data-dw="g2:${c[0]}">${c[2]}</button>`).join('')}</div>${unk?'<p class="note" style="margin:4px 0 0">Anything marked not sure shares out what is left.</p>':''}`:''}</div>`};
+  return `<div class="dwg" role="status"><div class="dwgt">${msg}</div><div class="dwgb">${bar}</div><div class="dwgk">${key}</div>${left>=5?`<div class="dwgq"><span>Put the rest in:</span>${cs.map(c=>`<button type="button" class="fchip" data-dw="g2:${c[0]}">${c[2]}</button>`).join('')}</div>`:''}</div>`};
  /* the breaks as taken, one by one: any length, in any order, so a day of 15 + 30 + 15 + 30 is exactly that */
  const RLH=[['w','Other work'],['r','Break'],['d','Driving'],['p','POA']];
  const bks=()=>{if(!R.br)return '';const bl=R.bl;
   return `<div class="fsub">🛏 Breaks, in the order you took them</div><div class="dwbl">${bl.length?bl.map((b,k)=>`<span class="dwbp"><button type="button" data-dw="bl:m:${k}:-5" aria-label="5 minutes less">−</button>${b}m<button type="button" data-dw="bl:m:${k}:5" aria-label="5 minutes more">+</button><button type="button" data-dw="bl:x:${k}" aria-label="Remove break ${k+1}">✕</button></span>`).join('<span class="dwbs">then</span>'):'<span class="note">Not sure? Leave it and the breaks the rules need go in.</span>'}</div>
    <div class="fchips fsm">${[15,30,45,60].map(m=>chip(false,'bl:+:'+m,'+'+m)).join('')}${['15+30','15+30+15+30','45'].map(q=>chip(bl.join('+')===q,'bl:p:'+q,q.replace(/\+/g,'+'))).join('')}</div>`};
- const p1more=()=>`<div class="cs" style="margin-top:12px">Your day, roughly</div><p class="note" style="margin-top:0">All optional. Give what you know and it shares out the rest.</p>${gauge()}<div class="acq">
+ const p1more=()=>`<div class="cs" style="margin-top:12px">Your day, roughly</div><p class="note" style="margin:-2px 0 0">All optional: it shares out the rest.</p>${gauge()}<div class="acq">
   <div class="fchips fsm" style="margin:0 0 6px"><button type="button" class="fchip" data-dw="ra:v">+ Vehicle swap</button><button type="button" class="fchip" data-dw="ra:l">+ Reload</button></div>
   ${R.runs.map((r,i)=>{const vn=1+R.sep.slice(0,i).filter(k=>k==='v').length,ln=R.sep.slice(0,i).filter(k=>k==='l').length,many=R.runs.length>1;
    return (i?`<div class="dwsep"><span>${R.sep[i-1]==='v'?'🔄 Then a vehicle swap':'📥 Then a reload'}</span><span class="dwmv"><button type="button" data-dw="rs:${i-1}" aria-label="Change to a ${R.sep[i-1]==='v'?'reload':'vehicle swap'}">${R.sep[i-1]==='v'?'Make it a reload':'Make it a swap'}</button><button type="button" data-dw="rx:${i-1}" aria-label="Remove">✕</button></span></div>`:'')
@@ -469,7 +471,7 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   ${R.nl?`<div class="fsub">At a reload you were mostly on</div><div class="fchips fsm">${RLH.map(([k,t])=>chip(R.lh===k||(k==='w'&&R.lh==='u'),'lh:'+k,t)).join('')}</div>`:''}
   ${R.dr?amt('tD','🚛 Driving',240):R.mm?amt('tD','👥 On the road, co-driver driving',240):''}
   ${R.wk?amt('tW','⚒ Other work',120):''}
-  ${yn('pa','⏳ Any POA (waiting, or riding as co-driver)?',R.pa)}${R.pa?amt('tP','⏳ POA',60):''}
+  ${R.pa?amt('tP','◪ POA',60):''}
   ${bks()}
   </div>`;
  /* the amounts you gave do not fill the shift: ask what the rest was (or, when they are more, offer to move the finish) */
@@ -485,19 +487,19 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
  const quickHtml=()=>`<h3>What Have You Done So Far?</h3><p>${pre&&pre.oid?'':'Your shift has been running since '+esc(R.sv)+'. '}Tell it what you have done up to now, roughly. Anything you leave out counts as other work. You can change it after.</p>
   <div class="tr"><label>You started at<input type="time" id="dws" value="${R.sv}"></label></div>
   ${gauge()}
-  <div class="acq">${cnt2()}${bks()}${R.dr||R.runs[0].n>0?amt('tD','🚛 Driving so far',tc?240:60):''}${yn('pa','⏳ Any POA (waiting, or riding as co-driver)?',R.pa)}${R.pa?amt('tP','⏳ POA',60):''}</div>
+  <div class="acq">${cnt2()}${bks()}${R.dr||R.runs[0].n>0?amt('tD','🚛 Driving so far',tc?240:60):''}<div class="fchips dwtg"><button type="button" class="fchip${R.pa?' on':''}" data-dw="y:pa:${R.pa?0:1}" aria-pressed="${!!R.pa}">${R.pa?'✓':'◪'} I had POA (waiting)</button></div>${R.pa?amt('tP','◪ POA',60):''}</div>
   <p class="note">The rest of the time up to now is counted as other work (loading, checks, drops). It then shows when your next break is due.</p>
   ${R.gq?gapBox():''}
   <div class="note bad" id="dwerr"></div><button class="tg big fpri" data-k="ok">Save what I have done</button><button class="tg big" data-k="rv">Check it part by part</button><button class="tg big" data-k="no">Cancel</button>`;
  const cnt2=()=>`<div class="dwq"><span>📦 Drops or collections done</span><span class="dws"><button type="button" data-dw="rn:0:-1" aria-label="One fewer">−</button><b>${R.runs[0].n}</b><button type="button" data-dw="rn:0:1" aria-label="One more">+</button></span></div>`;
  const page1=()=>{const days=[0,1,2].map(k=>sod(td-k*864e5));
-  mo(Q?quickHtml():`<h3>${pre&&pre.oid?'What Did You Do?':'Fill In My Day'}</h3><p>${pre&&pre.oid?`<b>${esc(pre.name||'')}</b>, planned ${pre.ps||pre.s} to ${pre.pe||pre.e}. Set when you really started and finished, then go through your day drop by drop.`:'Did not log as you went? Answer a few questions and it builds a rough guide of your shift, drop by drop. You can change every part before saving.'}</p>
+  mo(Q?quickHtml():`<h3>${pre&&pre.oid?'What Did You Do?':'Fill In My Day'}</h3><p>${pre&&pre.oid?`<b>${esc(pre.name||'')}</b>, planned ${pre.ps||pre.s} to ${pre.pe||pre.e}. Set when you really started and finished, then go through your day drop by drop.`:'Did not log as you went? Set the times, tap what you did, and it builds your day drop by drop. You can change every part before saving.'}</p>
   ${run?`<div class="fchips"><button type="button" class="fchip${R.live?' on':''}" data-dw="l:1">This shift (still going)</button><button type="button" class="fchip${R.live?'':' on'}" data-dw="l:0">An earlier shift</button></div>`:''}
   ${R.live?`<div class="tr" style="margin-top:10px"><label>Your shift started at<input type="time" id="dws" value="${R.sv}"></label></div><div class="fsub">Have you finished?</div><div class="fchips"><button type="button" class="fchip${R.fin?' on':''}" data-dw="f:1">Yes, I finished at…</button><button type="button" class="fchip${R.fin?'':' on'}" data-dw="f:0">No, still working</button></div>${R.fin?`<div class="tr" style="margin-top:8px"><label>You finished at<input type="time" id="dwe" value="${R.ev}"></label></div>${fq()}<p class="note">Your shift ends at that time and your daily rest counts from then. Anything logged after it is replaced.</p>`:`<p class="note">It fills in up to now (${hm(n0)}). What you are doing now carries on afterwards.</p>`}`
    :`${pre&&pre.oid?`<p><b>${new Date(R.day).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</b></p>`:`<div class="fchips" style="margin-top:8px">${days.map((d,k)=>`<button type="button" class="fchip${d===R.day?' on':''}" data-dw="d:${d}">${k===0?'Today':k===1?'Yesterday':new Date(d).toLocaleDateString('en-GB',{weekday:'long'})}</button>`).join('')}</div><label class="fother">Or another day<input type="date" id="dwd" value="${ymd(R.day)}"></label>`}<div class="tr" style="margin-top:10px"><label>Started<input type="time" id="dws" value="${R.sv}"></label><label>Finished<input type="time" id="dwe" value="${R.ev}"></label></div>${fq()}`}
-  <div class="acq" style="margin-top:10px">${tc?yn('dr','🚛 Did you drive?',R.dr):''}${yn('wk','⚒ Did you do other work (loading, drops, checks)?',R.wk)}${yn('br','🛏 Did you have breaks?',R.br)}${tc?yn('mm','👥 Two drivers (double manning)?',R.mm):''}</div>
+  <div class="fsub" style="margin-top:12px">What did you do? <span class="note">Tap all that apply</span></div>${tgl()}
   ${p1more()}
-  <p class="note">${R.tt?'Your rough amounts build the day, and replace what is logged in that time.':'If something is already logged in that time, the next page starts from it, so you only change what is wrong. Give rough amounts above to build it fresh instead.'}</p>
+  <p class="note">${R.tt?'These amounts build the day, and replace what is logged in that time.':'Already logged something in that time? The next page starts from it.'}</p>
   ${R.gq?gapBox():''}
   <div class="note bad" id="dwerr"></div><button class="tg big fpri" data-k="ok">Next</button>${pre&&pre.back?'<button class="tg big" data-k="bk">← Back</button>':''}<button class="tg big" data-k="no">Cancel</button>`);
   const keep=()=>{const a=$('dws'),b=$('dwe');if(a)R.sv=a.value;if(b&&b.value!==R.ev){R.ev=b.value;R.evA=false}
@@ -540,7 +542,7 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   const tot=L.reduce((q,x)=>q+(x[f]||0),0)||L.length;let left=d;L.forEach((x,j)=>{const want=j===L.length-1?left:Math.round(d*((x[f]||0)||(tot===L.length?1:0))/tot);const nv=Math.max(0,(x[f]||0)+want);left-=nv-(x[f]||0);x[f]=nv});return d-left};
  /* a step in one kind is matched in another (other work first), so the shift still adds up */
  const swapT=(c,d)=>{const got=addTo(c,d);let need=-got;for(const o of (c==='w'?['p','d']:c==='p'?['w','d']:['w','p'])){if(!need)break;need-=addTo(o,need)}};
- const totBar=()=>`<div class="dwt">${[['d',R.dr?'🚛 Driving':'🚛 On road'],['w','⚒ Work'],['p','◪ POA']].map(([c,t])=>`<span class="dwcc"><span><small>${t}</small><b>${tkF(totOf(c))}</b></span><span class="dws"><button type="button" data-dw="tt:${c}:-15" aria-label="15 minutes less">−</button><button type="button" data-dw="tt:${c}:15" aria-label="15 minutes more">+</button></span></span>`).join('')}<p class="note" style="margin:2px 0 0;flex-basis:100%">Change one and other work (or POA) changes to match, so your day still adds up. Change a drive below and other work makes room; change work and driving does. Parts you set stay put.</p></div>`;
+ const totBar=()=>`<div class="dwt">${[['d',R.dr?'🚛 Driving':'🚛 On road'],['w','⚒ Work'],['p','◪ POA']].map(([c,t])=>`<span class="dwcc"><span><small>${t}</small><b>${tkF(totOf(c))}</b></span><span class="dws"><button type="button" data-dw="tt:${c}:-15" aria-label="15 minutes less">−</button><button type="button" data-dw="tt:${c}:15" aria-label="15 minutes more">+</button></span></span>`).join('')}<p class="note" style="margin:0;flex-basis:100%">Change one and the others move to match, so your day still adds up. Parts you set stay put.</p></div>`;
  const page2=()=>{const tm=times(),B=R.B||[],P=autoPos(),u=used(),left=T()-u,E=left>-0.5?build():null,J=E?tkJudge(E,from,to,R.live&&!R.fin):null;
   const ico={s:'⚒',d:'🚛',x:'📦',e:'⚒',v:'🔄',l:'📥'},asN={d:'I drove',c:'My co-driver drove',p:'I was a passenger (POA)'};
   /* you drove, or you did not: then with two drivers your co-driver drove, else you were a passenger (both are POA for you) */const opts=['d',R.mm?'c':'p'];
@@ -550,15 +552,18 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   const legBad={};if(RR)RR.N.forEach(q=>{if(!q||q.k!=='bad'||!q.at)return;let j=-1;R.L.forEach((x,jj)=>{if(legT(x)>0&&tm[jj]<=q.at)j=jj});if(j>=0&&!legBad[j])legBad[j]=q});
   /* compare with where the rules put every break: each one you moved away from there is marked, and one tap puts them all back, when that clears it */
   let fixAll=false;if(bad1&&Object.keys(R.P).length){const P0=R.P;R.P={};const AP=autoPos(),E2=build();fixAll=!!E2&&!tkRules(E2).N.some(q=>q&&q.k==='bad');R.P=P0;B.forEach((b,k)=>{if(R.P[k]!==undefined&&AP[k]!==P[k])wrong[k]={ap:AP[k]}})}
-  const rows=R.L.map((x,i)=>{const bs=B.map((b,k)=>P[k]===i?`<div class="dwb${wrong[k]?' bad':''}"><span>🛏 <b>${Math.round(b)} minute break</b> · ${hm(tm.bk[k])}–${hm(tm.bk[k]+b*M)}</span><span class="dwmv"><button type="button" data-dw="bp:${k}:-1"${i<=1?' disabled':''} aria-label="Move this break earlier">▲ Earlier</button><button type="button" data-dw="bp:${k}:1"${i>=R.L.length-1?' disabled':''} aria-label="Move this break later">▼ Later</button></span></div>${wrong[k]?`<div class="dwbh" role="alert">⚠ Not in the right place. ${esc(bad1.t.replace(/^⚠\s*/,''))} It would cover it before ${esc(lbl(wrong[k].ap).toLowerCase())}.${fixAll?` <button type="button" class="tg" data-dw="bfix:all">Put the breaks there</button>`:' Even there it is not enough: it needs a longer break, or another one.'}</div>`:''}`:'').join('');
+  const rows=R.L.map((x,i)=>{const bs=B.map((b,k)=>P[k]===i?`<div class="dwb${wrong[k]?' bad':''}"><span>🛏 <b>${Math.round(b)} min break</b> <small>${hm(tm.bk[k])}–${hm(tm.bk[k]+b*M)}</small></span><span class="dwud"><button type="button" data-dw="bp:${k}:-1"${i<=1?' disabled':''} aria-label="Move this break earlier">↑</button><button type="button" data-dw="bp:${k}:1"${i>=R.L.length-1?' disabled':''} aria-label="Move this break later">↓</button></span></div>${wrong[k]?`<div class="dwbh" role="alert">⚠ Not in the right place. ${esc(bad1.t.replace(/^⚠\s*/,''))} It would cover it before ${esc(lbl(wrong[k].ap).toLowerCase())}.${fixAll?` <button type="button" class="tg" data-dw="bfix:all">Put the breaks there</button>`:' Even there it is not enough: it needs a longer break, or another one.'}</div>`:''}`:'').join('');
    const st0=tm[i],en=st0+legT(x)*M,stopW=x.k!=='d';
    const mvb=i>0&&i<R.L.length-1?`<span class="dwud"><button type="button" data-dw="mu:${i}:-1"${i>1?'':' disabled'} aria-label="Move earlier">↑</button><button type="button" data-dw="mu:${i}:1"${i<R.L.length-2?'':' disabled'} aria-label="Move later">↓</button></span>`:'';
    const lb=legBad[i],lbh=lb?`<div class="dwbh" role="alert">${esc(lb.t)}${i>0&&legT(x)>=lb.need?` <button type="button" class="tg" data-dw="addb:${i}:${lb.need}">+ Add a ${lb.need} minute break before this</button>`:''}</div>`:'';
-   return bs+`<div class="dwl dw-${x.k==='v'||x.k==='l'?'x':x.k}${lb?' bad':''}"><div class="dwh"><span>${ico[x.k]} ${esc(lbl(i))}</span><small>${legT(x)?hm(st0)+'–'+hm(en):'none'}</small>${mvb}</div>${x.lk?`<div class="dwlk">✎ Set by you, so it stays as it is <button type="button" data-dw="ul:${i}">let it change</button></div>`:''}
-   ${x.k==='d'||x.m||!(x.w||x.rb||x.dv)?`${stopW&&(x.w||x.rb||x.dv)?'<div class="fsub">Other work</div>':''}${stp(i,'m',x.m,lbl(i))}`:''}${x.dv?`<div class="fsub">Driving</div>${stp(i,'dv',x.dv,'Driving')}`:''}${x.rb?`<div class="fsub">Break</div>${stp(i,'rb',x.rb,'Break')}`:''}
-   ${x.k==='d'&&tc?`<div class="fchips fsm" style="margin-top:6px">${opts.concat(opts.indexOf(x.as)<0?[x.as]:[]).map(a=>`<button type="button" class="fchip${x.as===a?' on':''}" data-dw="c:${i}:${a}">${asN[a]}</button>`).join('')}</div>`:''}
-   ${stopW?(x.w?`<div class="fsub">Waiting (POA)</div>${stp(i,'w',x.w,'Waiting')}`:`<button type="button" class="dwa" data-dw="w:${i}">+ I was kept waiting here (POA)</button>`):''}${lbh}</div>`}).join('');
-  mo(`<h3>Your Drops</h3><p>${new Date(from).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}, ${hm(from)} to ${R.live&&!R.fin?'now ('+hm(to)+')':hm(to)}: <b>${tkF(T())}</b> to fill. ${R.ov?`This finishes the shift still running in the app, at ${hm(to)}. `:''}${R.log?'It starts from what is already logged in that time. ':''}Set roughly how long each part took. Set a part to 0 if you did not do it.</p>
+   /* the small extra beside the time: on a drive, riding as a passenger (two drivers: who drove); at a stop, waiting (POA) */
+   const two=x.k==='d'&&tc&&(R.mm||x.as==='c'),xtra=x.k==='d'?(tc&&!two?`<button type="button" class="dwmini${x.as==='p'?' on':''}" data-dw="c:${i}:${x.as==='p'?'d':'p'}" aria-pressed="${x.as==='p'}">${x.as==='p'?'✓ ':''}Passenger</button>`:''):stopW&&!x.w?`<button type="button" class="dwmini" data-dw="w:${i}" aria-label="I was kept waiting here (POA)">+ POA</button>`:'';
+   const sub=(f,t,v)=>`<div class="dwr"><span class="dwsl">${t}</span>${stp(i,f,v,t)}</div>`,mixed=stopW&&(x.w||x.rb||x.dv);
+   return bs+`<div class="dwl dw-${x.k==='v'||x.k==='l'?'x':x.k}${lb?' bad':''}"><div class="dwh"><span>${ico[x.k]} ${esc(lbl(i))}</span><small>${legT(x)?hm(st0)+'–'+hm(en):'none'}</small>${mvb}</div>${x.lk?`<div class="dwlk">✎ Set by you <button type="button" data-dw="ul:${i}">let it change</button></div>`:''}
+   ${x.k==='d'||x.m||!(x.w||x.rb||x.dv)?`<div class="dwr">${mixed?'<span class="dwsl">Work</span>':''}${stp(i,'m',x.m,lbl(i))}${xtra}</div>`:''}${x.dv?sub('dv','Driving',x.dv):''}${x.rb?sub('rb','Break',x.rb):''}
+   ${two?`<div class="fchips fsm dwas">${opts.concat(opts.indexOf(x.as)<0?[x.as]:[]).map(a=>`<button type="button" class="fchip${x.as===a?' on':''}" data-dw="c:${i}:${a}">${asN[a]}</button>`).join('')}</div>`:''}
+   ${stopW&&x.w?sub('w','POA',x.w):''}${lbh}</div>`}).join('');
+  mo(`<h3>Your Drops</h3><p>${new Date(from).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}, ${hm(from)} to ${R.live&&!R.fin?'now ('+hm(to)+')':hm(to)}: <b>${tkF(T())}</b> to fill. ${R.ov?`This finishes the shift still running in the app, at ${hm(to)}. `:''}${R.log?'It starts from what is already logged in that time. ':''}Set roughly how long each part took (0 if you did not do it).</p>
   ${R.live&&!R.fin?'':`<div class="tr"><label>Started<input type="time" id="dw2s" value="${hm(from)}"></label><label>Finished<input type="time" id="dw2e" value="${hm(to)}"></label></div><div class="note bad" id="dw2err"></div>`}
   ${totBar()}
   <div class="dwcn">${[['nl','📥','reload',R.nl],['nv','🔄','swap',R.nv],['n','📦','drop',R.nd]].map(([k,ic,t,v])=>`<span class="dwcc"><span>${ic} <b>${v}</b> ${t}${v===1?'':'s'}</span><span class="dws"><button type="button" data-dw="${k}:-1" aria-label="One fewer">−</button><button type="button" data-dw="${k}:1" aria-label="One more">+</button></span></span>`).join('')}</div>
@@ -567,16 +572,16 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   ${R.br?`<div class="dwbl" style="margin-top:6px"><span class="dwbs">🛏 Breaks:</span>${B.map((b,k)=>`<span class="dwbp"><button type="button" data-dw="bm:${k}:-5" aria-label="5 minutes less">−</button>${Math.round(b)}m<button type="button" data-dw="bm:${k}:5" aria-label="5 minutes more">+</button><button type="button" data-dw="bx:${k}" aria-label="Remove break ${k+1}">✕</button></span>`).join('')}${[15,30,45].map(m=>`<button type="button" class="fchip" data-dw="ba:${m}">+${m}</button>`).join('')}</div>`:''}
   <div class="dwlist">${rows}</div>
   <div class="fsum">${left<=-0.5?`<span class="bad">That is ${tkF(-left)} more than your ${hm(from)} to ${R.live&&!R.fin?'now':hm(to)}. ${R.live&&!R.fin?'Take some off, or fit it to the time so far.':'Forgot something? Move your finish. Or take some off.'}</span>`:left>=1?`Adds up to ${tkF(u)}. What was the other <b>${tkF(left)}</b>? <span class="fchips fsm" style="display:flex;margin-top:6px">${[['d',R.dr?'Driving':'On the road'],['w','Other work'],['p','POA'],['r','A break']].map(([k,t])=>`<button type="button" class="fchip" data-dw="gf:${k}">${t}</button>`).join('')}</span>If you leave it, it goes on the end as other work.`:`Adds up to your ${tkF(T())}.`}${Math.abs(left)>=1&&!(R.live&&!R.fin)&&from+u*M<=Date.now()&&u<=21*60?` <button type="button" class="tg" data-dw="fe:1" style="margin-left:4px">Finish at ${hm(from+Math.round(u)*M)} instead</button>`:''}${Math.abs(left)>=0.5?' <button type="button" class="tg" data-dw="fit:1" style="margin-left:4px">Fit to my times</button>':''}</div>
-  ${E?tkLogView(E,from,to):''}
-  ${J&&J.bad.length?`<div class="wn" style="margin-top:8px"><b>⚠ With these answers:</b> ${J.bad.join('. ')}.${Object.keys(legBad).length?` The part where it happens is marked in red above. <button type="button" class="tg" data-dw="show:1">Show me</button>`:''} Move a break or change the times if that is not right. If it is what really happened, save it so your record is honest.</div>`:''}
+  ${E?tkLogView(E,from,to,1):''}
+  ${J&&J.pen&&J.pen.length?tkPen(J.pen,Object.keys(legBad).length?`Where it happens is marked in red above. <button type="button" class="tg" data-dw="show:1">Show me</button> Move a break or change the times if that is not right.`:'Move a break or change the times if that is not right.'):''}
   ${J&&J.next?`<div class="note" style="margin-top:8px">${J.next}</div>`:''}
   <p class="note">This is a rough guide built from your answers. Your tacho is the real record: check it against your printout if you can.</p>
-  <button class="tg big fpri" data-k="ok"${E?'':' disabled'}>Save my day</button><button class="tg big" data-k="bk">← Back</button><button class="tg big" data-k="no">Cancel</button>`);
+  <button class="tg big fpri" data-k="ok"${E?'':' disabled'}>Save my day${J&&J.pen&&J.pen.length?' as it is':''}</button><button class="tg big" data-k="bk">← Back</button><button class="tg big" data-k="no">Cancel</button>`);
   /* change the start or finish here: the parts stay as they are, so a part you forgot can make the day longer */
   const tch=()=>{const a=$('dw2s').value,b=$('dw2e').value,er=m=>{$('dw2err').textContent=m};if(!a||!b)return;const d0=sod(from);let f=plAt(d0,a),t=plAt(d0,b);if(t<=f)t=plAt(nxd(d0),b);
    if(t>Date.now()){er('That finish is later than now.');return}if(t-f>21*H){er('That is over 21 hours. Check the times.');return}if(t-f<30*M){er('That is under 30 minutes.');return}
    from=f;to=t;R.sv=a;R.ev=b;R.c0=Math.min(R.c0,f);R.c1=Math.max(R.c1,t);keepSc(page2)};['dw2s','dw2e'].forEach(id=>{if($(id))$(id).onchange=tch});
-  mcb={no:moX,bk:page1,ok:()=>{const E2=build();if(E2)dwSave(E2)}};
+  mcb={no:moX,bk:page1,ok:()=>{const E2=build();if(E2){dwSave(E2);if(J&&J.pen&&J.pen.length)tkAck(from,to)}}};
   if(R.focus!=null){R.focus=null;setTimeout(()=>{const el=MO.querySelector('.dwl.bad')||MO.querySelector('.fsum'),mb=MO.querySelector('.mb');if(el&&mb)mb.scrollTop+=el.getBoundingClientRect().top-mb.getBoundingClientRect().top-60},0)}
   dwEv=e=>{const b=e.target.closest('[data-dw]');const p=b.dataset.dw.split(':'),k=p[0];
    if(k==='m'){/* a part you change keeps your time, and the other kind of time makes room for it so the day still adds up:
@@ -699,3 +704,8 @@ function bcfAsk(){const c=st.bcf;if(!c||document.hidden||!$('mo').hidden)return;
 setTimeout(()=>{try{bplTick();bcfAsk()}catch(e){}},1000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>{try{bplTick();bcfAsk()}catch(e){}},200)});
 setInterval(()=>{try{bplTick();if(!document.hidden)bcfAsk()}catch(e){}},20000);
+
+/* Over the limits: it can always be saved as it really happened, with what it could mean spelled out (list from audRules: [what, penalty]) */
+function tkPen(L,extra){return `<div class="wn tkpen"><b>⚠ Possible infringement${L.length>1?'s':''}</b><p>You can still save it like this: if it is what really happened, an honest record is always better than a wrong one. But if it is true, it could mean:</p>${L.map(r=>`<div class="tkpi"><b>${esc(r[0])}</b><span>${esc(r[1])}</span></div>`).join('')}<p>${extra?extra+' ':''}If something out of your control caused it (a road closure, an accident, a breakdown), write down why on the back of your tacho printout and tell your transport manager. Going over to reach a safe place to stop is allowed, as long as the reason is written down.</p></div>`}
+/* saved as it is, knowing: the after-save break check does not ask again about that stretch */
+function tkAck(from,to){if(typeof longFind!=='function')return;for(let i=0;i<20;i++){const r=longFind();if(!r||r.x.s<from-M||r.x.s>to+M)break;r.x.bq=1;delete r.x.chk}save()}
