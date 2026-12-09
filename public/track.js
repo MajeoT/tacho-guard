@@ -390,6 +390,7 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   /* waiting at a reload is POA even when you did not mention POA */const PF0=R.lh==='p'?SK.filter(k=>k==='l').length*30:0;if(PF0&&(val.P===null||val.P<PF0)){on.P=true;val.P=PF0}
   let known=0,wsum=0;Object.keys(val).forEach(k=>{if(val[k]!==null)known+=val[k];else if(on[k])wsum+=wt[k]});const rest=Math.max(0,av-known);
   Object.keys(val).forEach(k=>{if(val[k]===null)val[k]=on[k]&&wsum?rest*wt[k]/wsum:0});
+  /* a guess never makes more than 9 hours of driving: the rest of a not sure share is other work (or waiting) */if(R.tD===null&&val.D>540){const ex=val.D-540;val.D=540;if(on.W)val.W+=ex;else if(on.P)val.P+=ex;else val.D+=ex}
   if(!SK.length&&!R.dr&&!R.mm){L.push({k:'s',m:Math.max(0,val.W),w:Math.max(0,val.P)});L.push({k:'d',m:0,as});L.push({k:'e',m:0,w:0})}
   else{/* work: the fixed parts first, scaled down if there is not enough, then the drops share what is left */
    /* a vehicle check before each vehicle is used and after it: the start has the first one and loading, a swap has the after check on one and the before check on the next, the end has the last after check */const ck=R.chk||15,fx={s:ck+15,e:ck,v:2*ck,l:R.lh==='u'||R.lh==='w'?30:0},F=fx.s+fx.e+SK.reduce((q,k)=>q+(k==='v'?fx.v:k==='l'?fx.l:0),0),sc=F>0?Math.min(1,val.W/F):0,wx=nd?Math.max(0,val.W-F*sc)/nd:0;
@@ -398,8 +399,9 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
    L.push({k:'s',m:r5(fx.s*sc),w:!nd&&!PF?r5(val.P):0});
    SK.forEach(k=>{L.push({k:'d',m:r5(dv),as});const s0={k,m:r5(k==='x'?wx:k==='v'?fx.v*sc:fx.l*sc),w:r5(k==='x'?px:k==='l'?pl*psc:0)};/* at a reload you can be on a break or driving (a shunt, say) instead */if(k==='l'&&R.lh==='r')s0.rb=30;if(k==='l'&&R.lh==='d')s0.dv=30;L.push(s0)});
    L.push({k:'d',m:r5(dv),as});L.push({k:'e',m:r5(fx.e*sc),w:0});
+   /* no drops: the work past the checks goes at the start and the end, not into the driving */if(!nd){const ex=Math.max(0,val.W-F*sc);L[0].m+=r5(ex/2);L[L.length-1].m+=r5(ex-r5(ex/2))}
    /* what the rounding left goes on the drive back (or the start), so it adds up */const lf=Math.round(T()-bt-L.reduce((q,x)=>q+x.m+(x.w||0)+(x.rb||0)+(x.dv||0),0));if(lf){const g=L[L.length-2];if(g.m+lf>=0)g.m+=lf;else L[0].m=Math.max(0,L[0].m+lf)}}
-  R.L=L;R.P={};R.B=B};
+  R.L=L;R.P={};R.B=B;fitB()};
  /* what is already logged in that time, as parts of the day: a break always ends a part, so the log comes back as it was */
  const fromLog=()=>{/* the entries as saved (all() shows a co-driver's first 45 minutes as a break), and what is running now */const S0=st.sessions.concat(actOn?[{s:st.active,e:Date.now(),t:st.act,cd:st.act==='p'&&st.pcd?1:0,mm:mmOn()?1:0}]:[]),A=S0.filter(x=>x.e>from&&x.s<to).map(x=>Object.assign({},x,{s:Math.max(x.s,from),e:Math.min(x.e,to)})).sort((x,y)=>x.s-y.s),W=A.filter(x=>x.t!=='r');
   /* a saved shift always opens as saved; a shift still running opens as saved only once it has driving in it or a few entries (else you get the rough list to fill in) */if(!W.length||(R.live&&!(W.some(x=>x.t==='d'||x.t==='x'||(x.t==='p'&&x.cd))||W.length>=4)))return false;
@@ -417,7 +419,48 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   /* a start before the first thing logged: that time is other work at the start */const g0=(W[0].s-from)/M;if(g0>=1){L.unshift(stop('s',g0));off++}else from=W[0].s;
   /* and a finish within a minute of the last thing logged is that finish */const le=Math.max(...W.map(x=>x.e));if(!(R.live&&!R.fin)&&to>le&&to-le<M)to=le;R.L=L;R.B=B;R.P={};P2.forEach((v,k)=>R.P[k]=Math.max(1,Math.min(L.length-1,v+off)));
   R.nd=L.filter((x,i)=>x.k==='x'&&L[i-1].k!=='x').length;R.runs=[{n:R.nd}];R.sep=[];R.nv=R.nl=0;R.dr=L.some(x=>x.k==='d'&&x.as==='d');if(W.some(x=>x.mm||x.cd))R.mm=true;if(B.length)R.br=true;return true};
- const legT=x=>x.m+(x.w||0)+(x.rb||0)+(x.dv||0),used=()=>R.L.reduce((q,x)=>q+legT(x),0)+(R.B||[]).reduce((q,x)=>q+x,0);
+ const legT=x=>x.m+(x.w||0)+(x.rb||0)+(x.dv||0);
+ /* The breaks go where the rules need them, not only between parts: walking through the day, where a part would take you past
+    4h 30m of driving or 6 hours of work in a row, it is split at that point (a break part way through a drive, at services, say)
+    and the next break goes there. So the day built for you never breaks a rule by itself; breaks you move stay where you put them. */
+ const fitB=()=>{const L=R.L,B=R.B||[];if(!L||!B.length)return;R.P={};
+  /* pieces of a part cut by an earlier fit join up again first */
+  for(let i=L.length-1;i>0;i--)if(L[i].sp&&L[i-1].k===L[i].k&&L[i-1].as===L[i].as){const a=L[i-1],b=L[i];a.m+=b.m;a.w=(a.w||0)+(b.w||0);a.rb=(a.rb||0)+(b.rb||0);a.dv=(a.dv||0)+(b.dv||0);L.splice(i,1)}
+  const drv=x=>x.k==='d'?(x.as==='d'?x.m:0):(x.dv||0),wkm=x=>x.k==='d'?(x.as==='d'||x.as==='x'||x.as==='w'?x.m:0):x.m+(x.dv||0);
+  /* the day as a line of minutes with the breaks left out: where each part starts and how fast driving and work build up in it */
+  /* a break taken at a reload comes at the end of that part and counts like any other break (X) */
+  const S=[],X=[];let c0=0;L.forEach((x,i)=>{const t=legT(x),rb=x.rb||0,ta=t-rb;S.push({i,s:c0,t:ta,dr:ta>0?drv(x)/ta:0,wk:ta>0?wkm(x)/ta:0});if(rb>0){S.push({i,s:c0+ta,t:rb,dr:0,wk:0,rb:1});if(rb>=15)X.push({p:c0+ta,b:rb,e:c0+t})}c0+=t});const END=c0;if(END<=10)return;
+  const F=(f,t)=>{let v=0;for(const g of S){if(t<=g.s)break;v+=g[f]*Math.min(g.t,t-g.s)}return v};
+  /* the latest time the total is still within v, and the first time it reaches v */
+  const late=(f,v)=>{let a=0;for(const g of S){const inc=g[f]*g.t;if(g[f]>0&&a+inc>v+1e-6)return g.s+Math.max(0,v-a)/g[f];a+=inc}return END};
+  const early=(f,v)=>{if(v<=0)return 0;let a=0;for(const g of S){const inc=g[f]*g.t;if(g[f]>0&&a+inc>=v-1e-6)return g.s+(v-a)/g[f];a+=inc}return END};
+  /* a gap between parts up to 30 minutes earlier is used instead, so a part is only cut when it has to be */
+  const snap=(t,lo)=>{let b=null;S.forEach(g=>{if(!g.rb&&g.s<=t+1e-6&&g.s>=t-30&&g.s>=lo)b=g.s});if(b!==null)return b;
+   /* and a cut that would leave only a few minutes of the part after the break goes at the start of that part instead */const h=S.find(g=>!g.rb&&g.s<t&&g.s+g.t>t);if(h&&h.s+h.t-t<15&&h.s>=lo&&h.s>=t-90)return h.s;return Math.floor(t/5)*5};
+  const rst=(b,t)=>{const Dt=F('dr',t);if(b>=45||(b>=30&&half)){Dr=Dt;half=false}else if(b<30&&Dt>Dr)half=true};
+  const Tm=[];let tl=0,Wl=0,Dr=0,half=false;
+  for(let k=0;k<B.length;k++){const b=B[k],rem=B.length-k,tw=late('wk',Wl+360),td=late('dr',Dr+270),rs=b>=45||(b>=30&&half);let t,lo=tl+5;
+   /* a reload break before the point the rules need one: it counts, then look again from after it */
+   const xb=X.find(e=>!e.u&&e.p>=tl-1e-6&&e.p<Math.min(tw,td));if(xb){xb.u=1;rst(xb.b,xb.p);tl=xb.e;Wl=F('wk',xb.e);k--;continue}
+   if(rs)t=Math.min(tw,td);
+   else if(b<30&&!half&&(B[k+1]||0)>=30&&F('dr',END)>Dr){/* the first part of a split: early enough that the 30 can still come before 4h 30m of driving and 6 hours of work after it */
+    const t2=Math.min(td,late('wk',Wl+720));lo=Math.max(lo,early('wk',F('wk',t2)-360),early('dr',Dr+5));t=t2>=END-1?tl+(END-tl)/(rem+1):Math.min(tw,(tl+t2)/2);t=Math.max(t,lo)}
+   else t=tw;
+   if(t>=END-1)t=Math.max(lo,tl+(END-tl)/(rem+1));
+   t=Math.max(tl+5,Math.min(END-5,snap(t,lo)));Tm.push(t);
+   rst(b,t);tl=t;Wl=F('wk',t)}
+  /* each break before the part that starts there, cutting a part where the break falls inside it (the rest of it carries on after) */
+  Tm.forEach((t,k)=>{let c=0,i=0;for(;i<L.length;i++){const lt=legT(L[i]);if(t<c+lt-0.5)break;c+=lt}
+   if(i>=L.length){R.P[k]=L.length-1;return}const off=Math.round(t-c);if(off<=0){R.P[k]=Math.max(1,i);return}
+   if(off>=legT(L[i])-(L[i].rb||0)-2){R.P[k]=Math.min(L.length-1,i+1);return}
+   const x=L[i],T0=legT(x)-(x.rb||0),f=off/T0,x1=Object.assign({},x,{rb:0,dv:0}),x2=Object.assign({},x,{sp:1});
+   if(x.k==='d'){x1.m=off;x2.m=x.m-off}else{x1.m=Math.min(x.m,Math.round(x.m*f));x1.w=Math.max(0,Math.min(x.w||0,off-x1.m));x2.m=x.m-x1.m;x2.w=(x.w||0)-x1.w}
+   delete x1.lk;L.splice(i,1,x1,x2);R.P[k]=i+1});
+  /* still a stretch over the limits with the breaks given? When the breaks were the app's own guess, add one and build again */
+  let d=0,rn=0,hf=false,k=0,bad='';for(let i=0;i<L.length;i++){while(k<B.length&&R.P[k]===i){const b=B[k];if(b>=45){d=0;rn=0;hf=false}else if(b>=30){rn=0;if(hf){d=0;hf=false}}else{rn=0;if(d>0)hf=true}k++}
+   d+=drv(L[i]);rn+=wkm(L[i]);if(d>270.5)bad='d';else if(rn>360.5&&!bad)bad='w';const rb=L[i].rb||0;if(rb>=45){d=0;rn=0;hf=false}else if(rb>=30){rn=0;if(hf){d=0;hf=false}}else if(rb>=15){rn=0;if(d>0)hf=true}}
+  if(bad&&R.Bdef&&!R.log&&B.length<5){R.B=B.concat([bad==='d'?45:15]);mkLegs()}};
+ const used=()=>R.L.reduce((q,x)=>q+legT(x),0)+(R.B||[]).reduce((q,x)=>q+x,0);
  /* names, from where each part sits: a drive goes to the next drop, or back to the depot */
  const lbl=i=>{const L=R.L,x=L[i],wt=y=>y.k!=='d'&&!y.m&&y.w>0,p=L[i-1],cont=p&&p.k===x.k&&wt(p)===wt(x)?' (carried on)':'';
   /* a drop split by a break or by waiting is still one drop */const dropNo=j=>L.slice(0,j+1).filter((y,q)=>y.k==='x'&&!(L[q-1]&&L[q-1].k==='x')).length;
@@ -429,7 +472,7 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   let j=i+1;while(j<L.length&&L[j].k==='d')j++;const w=x.as==='d'||x.as==='x'||x.as==='w'?'Drive':'Travel',nx=j<L.length?L[j].k:'';
   return (nx==='x'?w+' to drop '+dropNo(j):nx==='v'?w+' to swap vehicles':nx==='l'?w+' back for a reload':w+' back to the depot')+cont};
  /* where each break goes: before part i. Where a limit would be passed, else spread through the day */
- const autoPos=()=>{const L=R.L,B=R.B||[],pos=[],tot=L.reduce((q,x)=>q+legT(x),0);let d=0,rn=0,half=false,t=0,k=0;
+ const autoPos=()=>{/* a logged day keeps its breaks where they were */if(!R.log&&R.L&&R.B&&R.B.length&&!Object.keys(R.P||{}).length)fitB();const L=R.L,B=R.B||[],pos=[],tot=L.reduce((q,x)=>q+legT(x),0);let d=0,rn=0,half=false,t=0,k=0;
   const drv=x=>x.k==='d'?(x.as==='d'?x.m:0):(x.dv||0),wkm=x=>x.k==='d'?(x.as==='d'||x.as==='x'||x.as==='w'?x.m:0):x.m+(x.dv||0);
   for(let i=0;i<L.length;i++){const x=L[i];
    while(i>0&&k<B.length&&(R.P[k]!==undefined?R.P[k]===i:(d+drv(x)>270||rn+wkm(x)>360||t>=tot*(k+1)/(B.length+1)))){const b=B[k];pos.push(i);
@@ -534,7 +577,7 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
    /* every amount given (and some were): do they fill the shift? */
    const cats=[['tD',R.dr||R.mm],['tW',R.wk],['tP',R.pa],['tB',R.br]].filter(c=>c[1]);
    if(R.tt&&cats.length&&cats.every(c=>R[c[0]]!==null)){const K=cats.reduce((q,c)=>q+R[c[0]],0),g=Math.round(T()-K);if(Math.abs(g)>=5){R.gq={g,K};page1();return}}R.gq=null;
-   /* the time to replace on saving: what you asked for here, widened by any change on the next page */R.c0=from;R.c1=to;const f0=from;R.log=!R.tt&&fromLog();if(!R.log){from=f0;if(!R.tt&&!R.dr&&!R.mm){R.runs=[{n:0}];R.sep=[];syncR()}R.B=splitB()||wantB();mkLegs()}if(Q&&!R.rv){const E=build();if(E){dwSave(E);return}}page2()}};
+   /* the time to replace on saving: what you asked for here, widened by any change on the next page */R.c0=from;R.c1=to;const f0=from;R.log=!R.tt&&fromLog();if(!R.log){from=f0;if(!R.tt&&!R.dr&&!R.mm){R.runs=[{n:0}];R.sep=[];syncR()}R.Bdef=!splitB();R.B=splitB()||wantB();mkLegs()}if(Q&&!R.rv){const E=build();if(E){dwSave(E);return}}page2()}};
   if(dwGo&&!R.go1){R.go1=true;R.focus=dwGo.at;dwGo=null;setTimeout(()=>{if(!$('mo').hidden)mcb.ok()},0)}
   dwEv=e=>{const b=e.target.closest('[data-dw]');const[k,a,v,w]=b.dataset.dw.split(':');keep();
    if(k==='l')R.live=a==='1';else if(k==='f')R.fin=a==='1';else if(k==='d')R.day=+a;else if(k==='y'){R[a]=v==='1';R.gq=null}
@@ -610,18 +653,18 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
    else if(k==='ul'){/* let the others adjust this part again */const x=R.L[+p[1]];if(x)delete x.lk}
    else if(k==='w'){R.L[+p[1]].w=15}
    else if(k==='c'){R.L[+p[1]].as=p[2]}
-   else if(k==='n'){const r=R.runs[R.runs.length-1],v=Math.max(0,Math.min(20,r.n+ +p[1]));if(v!==r.n||R.log){r.n=v;syncR();R.log=false;R.B=R.B||wantB();mkLegs()}}
-   else if(k==='nv'||k==='nl'){const t=k==='nv'?'v':'l';if(+p[1]>0){if(R.runs.length<6){R.sep.push(t);R.runs.push({n:0})}}else{const i=R.sep.lastIndexOf(t);if(i>=0){R.runs[i].n+=R.runs[i+1].n;R.runs.splice(i+1,1);R.sep.splice(i,1)}}syncR();R.log=false;R.B=R.B||wantB();mkLegs()}
+   else if(k==='n'){const r=R.runs[R.runs.length-1],v=Math.max(0,Math.min(20,r.n+ +p[1]));if(v!==r.n||R.log){r.n=v;syncR();R.log=false;if(!R.B)R.Bdef=true;R.B=R.B||wantB();mkLegs()}}
+   else if(k==='nv'||k==='nl'){const t=k==='nv'?'v':'l';if(+p[1]>0){if(R.runs.length<6){R.sep.push(t);R.runs.push({n:0})}}else{const i=R.sep.lastIndexOf(t);if(i>=0){R.runs[i].n+=R.runs[i+1].n;R.runs.splice(i+1,1);R.sep.splice(i,1)}}syncR();R.log=false;if(!R.B)R.Bdef=true;R.B=R.B||wantB();mkLegs()}
    else if(k==='lh'){R.lh=p[1];R.log=false;mkLegs()}
    else if(k==='mv'){/* a swap or reload moves past the next stop: the two stops change places, the drives stay */const i=+p[1],j=i+2*(+p[2]);if(R.L[j]&&R.L[j].k!=='d'&&R.L[j].k!=='s'&&R.L[j].k!=='e'){const t=R.L[i];R.L[i]=R.L[j];R.L[j]=t}}
-   else if(k==='b'){R.B=p[1].split('+').map(Number);R.P={}}
-   else if(k==='bm'){R.B=R.B||[];const q=+p[1],o=R.B[q];R.B[q]=Math.max(5,Math.min(180,R.B[q]+ +p[2]));const d=R.B[q]-o;if(d){let need=-d;for(const c of ['w','p','d']){if(!need)break;need-=addTo(c,need)}}}
-   else if(k==='ba'){R.B=(R.B||[]).concat([+p[1]]);R.P={};let need=-(+p[1]);for(const c of ['w','p','d']){if(!need)break;need-=addTo(c,need)}}
-   else if(k==='bx'){R.B=R.B||[];const o=R.B[+p[1]]||0;R.B.splice(+p[1],1);R.P={};addTo('w',o)}
+   else if(k==='b'){R.Bdef=false;R.B=p[1].split('+').map(Number);R.P={}}
+   else if(k==='bm'){R.Bdef=false;R.B=R.B||[];const q=+p[1],o=R.B[q];R.B[q]=Math.max(5,Math.min(180,R.B[q]+ +p[2]));const d=R.B[q]-o;if(d){let need=-d;for(const c of ['w','p','d']){if(!need)break;need-=addTo(c,need)}}}
+   else if(k==='ba'){R.Bdef=false;R.B=(R.B||[]).concat([+p[1]]);R.P={};let need=-(+p[1]);for(const c of ['w','p','d']){if(!need)break;need-=addTo(c,need)}}
+   else if(k==='bx'){R.Bdef=false;R.B=R.B||[];const o=R.B[+p[1]]||0;R.B.splice(+p[1],1);R.P={};addTo('w',o)}
    else if(k==='bp'){/* move a break one part earlier or later, past parts with no time; the other breaks stay where they are */const P0=autoPos(),q=+p[1],dir=+p[2];P0.forEach((v,j)=>R.P[j]=v);let j=P0[q];
     do{j+=dir}while(j>1&&j<R.L.length-1&&legT(R.L[dir>0?j-1:j])===0);R.P[q]=Math.max(1,Math.min(R.L.length-1,j))}
    else if(k==='gf'){/* fill what is left: shared over the drives, the drops' work or waiting, or as one more break the rules place */const lf=Math.floor(T()-used());if(lf>0){
-    if(p[1]==='r'){R.B=(R.B||[]).concat([lf]);R.P={}}
+    if(p[1]==='r'){R.Bdef=false;R.B=(R.B||[]).concat([lf]);R.P={}}
     else{const D=p[1]==='d'?R.L.filter(x=>x.k==='d'):R.L.filter(x=>x.k==='x').length?R.L.filter(x=>x.k==='x'):R.L.filter(x=>x.k!=='d'),f=p[1]==='p'?'w':'m';let left=lf;D.forEach((x,j)=>{const add=j===D.length-1?left:Math.round(lf/D.length);x[f]=(x[f]||0)+add;left-=add})}}}
    else if(k==='tt'){swapT(p[1],+p[2])}
    else if(k==='mu'){/* move a part earlier or later. A stop moves with the drive that leads to it (drive to it and the stop itself), past the
@@ -631,7 +674,7 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
     if(dir<0){const [b0,b1]=unit(a0-1);if(b0>0&&a0-1>0){const A=L.slice(a0,a1+1),B2=L.slice(b0,b1+1);L.splice(b0,a1-b0+1,...A,...B2)}}
     else{const [b0,b1]=unit(a1+1+(L[a1+1]&&L[a1+1].k==='d'&&L[a1+2]&&L[a1+2].k!=='d'?1:0));if(b1<L.length-1&&a1+1<L.length-1){const A=L.slice(a0,a1+1),B2=L.slice(a1+1,b1+1);L.splice(a0,b1-a0+1,...B2,...A)}}}
    else if(k==='bfix'){R.P={}}
-   else if(k==='addb'){/* a break just before this part, taken out of this part so the day still adds up */const j=+p[1],len=+p[2],x=R.L[j],P0=autoPos();(R.B||[]).forEach((b,q)=>R.P[q]=P0[q]);R.B=(R.B||[]).concat([len]);R.P[R.B.length-1]=j;
+   else if(k==='addb'){R.Bdef=false;/* a break just before this part, taken out of this part so the day still adds up */const j=+p[1],len=+p[2],x=R.L[j],P0=autoPos();(R.B||[]).forEach((b,q)=>R.P[q]=P0[q]);R.B=(R.B||[]).concat([len]);R.P[R.B.length-1]=j;
     let take=len;const f=x.m>=take?'m':(x.w||0)>=take?'w':'m';x[f]=Math.max(0,x[f]-take)}
    else if(k==='show'){const el=MO.querySelector('.dwl.bad'),mb=MO.querySelector('.mb');if(el&&mb){mb.scrollTop+=el.getBoundingClientRect().top-mb.getBoundingClientRect().top-60}return}
    else if(k==='fe'){to=from+Math.round(used())*M;R.ev=hm(to);R.c1=Math.max(R.c1,to)}
