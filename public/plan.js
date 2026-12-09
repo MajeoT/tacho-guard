@@ -268,7 +268,7 @@ function plRender(){const el=$('plc');if(!el)return;try{plTidy()}catch(e){}const
  const sp=plSpans(),I=plCheck(sp),occ=plOcc(gs,Math.max(ge,gs+50*864e5)),OFF=plOffs(sp),NX=plNext(sp,OFF),T=typeof dayTot==='function'?dayTot():{},C={n,sp,I,occ,OFF,NX,T,CP:plComp(sp,OFF)};
  let h=`<div class="pls ptabs" role="tablist" aria-label="Plan view"><button class="pl${v==='list'?' on':''}" role="tab" data-pv="list" aria-selected="${v==='list'}">Days</button><button class="pl${v==='month'?' on':''}" role="tab" data-pv="month" aria-selected="${v==='month'}">Month</button><button class="pl${v==='week'?' on':''}" role="tab" data-pv="week" aria-selected="${v==='week'}">Weeks</button></div>`+(typeof oweBanner==='function'?oweBanner(wrInfo()):'')+plSummary(NX)+C.CP.filter(c=>c.log).map(c=>`<div class="note bplan" style="margin:0 0 10px">↺ <b>Owed rest:</b> ${plCompTxt(c)}</div>`).join('')+(PL.sel?'':'<button class="pfab" data-pa="1" aria-label="Add shifts, repeats or rotas"><span aria-hidden="true">+</span> Add</button>');
  if(v==='week'){set(el,h.replace(/<button class="pfab"[^]*?<\/button>/,'')+plWeekList());return}
- if(v==='list'){h+=(PL.sel?'<p class="note" style="margin:0 0 8px"><b>Tick the shifts you want to remove</b>, then tap Remove. Each shift says if it is a single shift, a repeat or a rota day.</p>':'')+'<div class="pdl">';
+ if(v==='list'){h+=(!PL.sel&&(ls<sod(n)||st.active&&n-st.active>=20*H)?`<button class="tg big fpri cub" data-pbk="cu:" style="margin:0 0 10px">⚡ Quick catch-up of missed days</button>`:'')+(PL.sel?'<p class="note" style="margin:0 0 8px"><b>Tick the shifts you want to remove</b>, then tap Remove. Each shift says if it is a single shift, a repeat or a rota day.</p>':'')+'<div class="pdl">';
   for(let d=gs;d<ge;d=nxd(d)){const S=plStat(d,C),dt=new Date(d),k=S.k;
    const dd=`<span class="pdd"><b>${S.td?'Today':dt.toLocaleDateString('en-GB',{weekday:'short'})}</b><span>${dt.getDate()} ${dt.toLocaleDateString('en-GB',{month:'short'})}</span></span>`;
    if(PL.sel){h+=`<div class="pdr psr${S.os.length?'':' pdx0'}">${dd}<span class="pdb">${S.os.length?S.os.map(o=>{const on=PL.sel.has(o.oid);return `<button type="button" class="psh${on?' on':''}" data-psd="${o.oid}" aria-pressed="${on}" style="--jc:${jobCol(jobC(o.j).id)}"><span class="pdc${on?' on':''}" aria-hidden="true">${on?'✓':''}</span><span><b>${esc(jobC(o.j).n)} ${o.s.slice(0,5)}–${o.e.slice(0,5)}</b><small>${plKind(o)}</small></span></button>`}).join(''):`<span class="pds ${k}">${plIco[k]} ${S.txt}</span>`}</span></div>`;continue}
@@ -699,8 +699,8 @@ function plPending(){const n=Date.now(),out=[],L=all(),src=o=>o.pat?(st.rota||[]
  if(out.dirty){delete out.dirty;save()}return out}
 /* The day a planned shift was on, in words: Today, Yesterday or Tomorrow, then the date, so it is never unclear */
 const plDayW=t=>{const d=sod(t),td=sod(Date.now()),lab=d===td?'Today':d===sod(td-1)?'Yesterday':d===nxd(td)?'Tomorrow':'';return(lab?lab+', ':'')+new Date(t).toLocaleDateString('en-GB',{weekday:lab?'short':'long',day:'numeric',month:'short'})};
-function plBanner(){const el=$('plb');if(!el)return;const P=plPending();
- set(el,P.slice(0,2).map(({o,k})=>{const j=jobC(o.j);return `<div class="wkb wn" style="cursor:default"><b>${k==='end'?'Planned shift: what happened?':'Planned shift not started'}</b><b class="pbw">${plDayW(o.S)} · ${o.rv?'about ':''}${o.s.slice(0,5)} to ${o.e.slice(0,5)}${sod(o.E)!==sod(o.S)?' (next day)':''}</b><span>${esc(j.n)}. ${k==='end'?'Nothing is logged for this shift yet.':'It was due to start at '+o.s.slice(0,5)+' and nothing is logged yet.'}</span><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${k==='end'?`<button class="tg" data-pbk="as:${o.oid}" style="flex:1 1 0;white-space:normal">Worked as planned</button><button class="tg" data-pbk="df:${o.oid}" style="flex:1 1 0;white-space:normal">Different times</button>`:`<button class="tg" data-pbk="go:${o.oid}" style="flex:1 1 0;white-space:normal">Start this shift</button>`}<button class="tg" data-pbk="sk:${o.oid}" style="flex:1 1 0;white-space:normal">Didn't work</button></div></div>`}).join('')+(P.length>2?`<p class="note" style="margin:-4px 0 10px">${P.length-2} more planned shift${P.length>3?'s':''} to answer after these.</p>`:''))}
+function plBanner(){const el=$('plb');if(!el)return;const P=plPending(),cu=P.filter(x=>x.k==='end').length>=2||(st.active&&Date.now()-st.active>=20*H);
+ set(el,(cu?`<button class="tg big fpri cub" data-pbk="cu:">⚡ Missed a few days? Quick catch-up</button>`:'')+P.slice(0,2).map(({o,k})=>{const j=jobC(o.j);return `<div class="wkb wn" style="cursor:default"><b>${k==='end'?'Planned shift: what happened?':'Planned shift not started'}</b><b class="pbw">${plDayW(o.S)} · ${o.rv?'about ':''}${o.s.slice(0,5)} to ${o.e.slice(0,5)}${sod(o.E)!==sod(o.S)?' (next day)':''}</b><span>${esc(j.n)}. ${k==='end'?'Nothing is logged for this shift yet.':'It was due to start at '+o.s.slice(0,5)+' and nothing is logged yet.'}</span><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${k==='end'?`<button class="tg" data-pbk="as:${o.oid}" style="flex:1 1 0;white-space:normal">Worked as planned</button><button class="tg" data-pbk="df:${o.oid}" style="flex:1 1 0;white-space:normal">Different times</button>`:`<button class="tg" data-pbk="go:${o.oid}" style="flex:1 1 0;white-space:normal">Start this shift</button>`}<button class="tg" data-pbk="sk:${o.oid}" style="flex:1 1 0;white-space:normal">Didn't work</button></div></div>`}).join('')+(P.length>2?`<p class="note" style="margin:-4px 0 10px">${P.length-2} more planned shift${P.length>3?'s':''} to answer after these.</p>`:''))}
 /* Log a planned shift afterwards with its breaks cut out. bk is the breaks you took ({at, len}), else the planned break goes
    in the advised window (or as many breaks as the shift needs). drv is the driving for a tacho job (planned driving unless
    given): it is put at the start of each stretch between breaks, shared out evenly, so your driving totals are counted. */
@@ -710,7 +710,7 @@ function plLog(o,s,e,bk,drv){const j=jobC(o.j),tc=j.tc!==false,mk=(a,b,t)=>{if(b
  const W=seg.reduce((q,x)=>q+Math.max(0,x[1]-x[0]),0),D=tc?Math.min(W,drv===undefined?(o.dr||0)*H:drv):0,r=W>0?D/W:0;
  seg.forEach(([a,b])=>{const dd=Math.round((b-a)*r/M)*M;mk(a,a+dd,'d');mk(a+dd,b,'w')});
  st.pls=Object.assign({},st.pls,{[o.oid]:'done'});return D}
-function plAct(k,oid){const o=plOcc(Date.now()-15*864e5,Date.now()+2*864e5).find(x=>x.oid===oid);if(!o)return;
+function plAct(k,oid){if(k==='cu'){catchUp();return}const o=plOcc(Date.now()-15*864e5,Date.now()+2*864e5).find(x=>x.oid===oid);if(!o)return;
  if(k==='sk'){st.pls=Object.assign({},st.pls,{[oid]:'skip'});save();render();return}
  if(k==='as'){const D=plLog(o,o.S,o.E);save();render();flash='Logged '+esc(jobC(o.j).n)+' '+o.s.slice(0,5)+'–'+o.e.slice(0,5)+(D?' with '+fmt(D).replace(/ 00m$/,'')+' of driving (at the start of each stretch between breaks) and the rest as Other work':' as Other work')+'. Edit it in the log if it was different.';setTimeout(()=>{flash='';live()},9000);return}
  if(k==='go'){if(jobsOn()){st.cj=o.j;st.tm=jobC(o.j).tc!==false;st.tmt=Date.now()}save();setAct('w');return}
@@ -845,3 +845,49 @@ function plChk(){const o=plChkOcc();if(!o)return '';const T=(st.pck||{})[o.oid]|
  return `<div class="h-pck"><span class="h-plk">Planned work · tap as you do it</span><div class="fchips">${row('x','📦','Drop',o.pd||0)}${row('l','📥','Reload',o.pr||0)}${row('v','🔄','Swap',o.pv||0)}</div></div>`}
 function plTick(v){const[oid,k,a]=v.split('|');st.pck=st.pck||{};const T=st.pck[oid]=st.pck[oid]||{};T[k]=T[k]||[];if(a==='t')T[k].push(Date.now());else T[k].pop();
  /* keep only the last 40 days of ticks */const cut=Date.now()-40*864e5;Object.keys(st.pck).forEach(id=>{const q=st.pck[id];if(!['x','l','v'].some(z=>(q[z]||[]).some(t=>t>cut)))delete st.pck[id]});save();live()}
+
+/* Quick catch-up: missed a few days? Tap through them: day off, or worked (start, finish, roughly how much driving).
+   Each worked day is filled in as it should have been: driving shared out with a 45 minute break by every 4h 30m and
+   no more than 6 hours of work in a row, so the log, the limits and the planner all carry on properly from there. */
+/* a legal day: k breaks of 45 minutes splitting it into equal stretches, the fewest that keep each stretch to 6 hours and 4h 30m of driving */
+function cuBuild(s,e,D,tc){const len=e-s,B=45*M;let k=0;for(let q=0;q<=6;q++){const W=len-B*q;if(W<=0)break;k=q;if(W/(q+1)<=6*H&&(!tc||D/(q+1)<=270*M))break}
+ const W=Math.max(0,len-B*k);D=tc?Math.min(D,W):0;const out=[],brk=[],r5=t=>Math.round(t/(5*M))*5*M;let c=s;
+ for(let i=0;i<=k;i++){const se=i===k?e:r5(s+(W/(k+1))*(i+1)+B*i),dd=i===k?D-out.filter(x=>x[2]==='d').reduce((q,x)=>q+x[1]-x[0],0):r5(D/(k+1)),seg=se-c,x=Math.max(0,seg-dd),w0=i===0?Math.min(15*M,x):0;
+  if(w0)out.push([c,c+w0,'w']);if(dd>0)out.push([c+w0,c+w0+dd,'d']);if(c+w0+dd<se)out.push([c+w0+dd,se,'w']);if(i<k){brk.push([se,se+B]);c=se+B}}
+ return{out:out.filter(x=>x[1]>x[0]),brk,D,W}}
+function cuDays(){const n=Date.now(),A=all().filter(x=>x.t!=='r'),td=sod(n),lastE=A.length?Math.max(...A.map(x=>x.e)):0,stale=st.active&&n-st.active>=7*H?st.active:0;
+ let d0=Math.max(td-14*864e5,stale?nxd(sod(stale)):lastE?nxd(sod(lastE)):td-7*864e5);const out=[];
+ for(let d=d0;d<=td;d=nxd(d)){if(A.some(x=>x.s<nxd(d)&&x.e>d))continue;const O=plOcc(d,nxd(d)).filter(o=>sod(o.S)===d&&o.st!=='skip');
+  if(d===td&&(st.active&&!stale||!O.some(o=>o.E<=n)))continue;out.push({d,o:O[0]||null})}
+ return{days:out,stale}}
+function catchUp(){const n=Date.now(),{days,stale}=cuDays();if(!days.length&&!stale){flash='Nothing to catch up: every day since your last shift is logged.';setTimeout(()=>{flash='';live()},6000);live();return}
+ const J=jobs(),last=(()=>{const L=st.sessions.filter(x=>x.t!=='r');if(!L.length)return null;const e=L[L.length-1].e;let s=e;for(let i=L.length-1;i>=0&&s-L[i].e<7*H;i--)s=Math.min(s,L[i].s);return{s:hm(s),e:hm(e)}})();
+ const R=days.map(({d,o})=>{const j=o?o.j:st.cj||J[0].id,tc=jobC(j).tc!==false;return{d,o,on:!!o,j,s:o?o.s.slice(0,5):last?last.s:'06:00',e:o?o.e.slice(0,5):last?last.e:'18:00',D:tc?Math.round(((o?o.dr:null)??4.5)*4)/4*H:0}});
+ const sO=stale?plOcc(sod(stale)-864e5,stale+864e5).find(o=>o.S<=stale&&o.E>stale+15*M):null;let sk=stale?'st':null;
+ const tm=(d,v)=>{let t=plAt(d,v);return t};const span=r=>{const s=tm(r.d,r.s);let e=tm(r.d,r.e);if(e<=s)e=tm(nxd(r.d),r.e);return[s,e]};
+ const dw=d=>new Date(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+ const draw=()=>{let bad=0;const rows=R.map((r,i)=>{const[s,e]=span(r),tc=jobC(r.j).tc!==false,b=cuBuild(s,e,r.D,tc),fut=e>n;if(r.on&&fut)bad=1;
+   const info=r.on?(fut?'<span class="bad">That finish is still to come.</span>':`${b.brk.length?b.brk.length+' break'+(b.brk.length>1?'s':'')+' of 45 min ('+b.brk.map(x=>hm(x[0])).join(', ')+')':'No break needed'} · ${fmt(b.W)} of work${tc?', '+fmt(b.D)+' driving':''}${tc&&r.D>10*H?' · <span class="bad">over the 10 hour daily limit</span>':''}${b.W>13*H?' · <span class="bad">a long day: check your rest</span>':''}`):'';
+   return `<div class="cur${r.on?' on':''}"><div class="cuh"><b>${dw(r.d)}</b>${r.o?`<small>planned ${r.o.s.slice(0,5)}–${r.o.e.slice(0,5)}</small>`:''}<span class="cut"><button type="button" class="fchip${r.on?'':' on'}" data-k="off:${i}">Day off</button><button type="button" class="fchip${r.on?' on':''}" data-k="wk:${i}">Worked</button></span></div>
+   ${r.on?`<div class="tr cutm"><label>Started<input type="time" data-cu="s:${i}" value="${r.s}"></label><label>Finished<input type="time" data-cu="e:${i}" value="${r.e}"></label>${J.length>1?`<label>Job<select data-cu="j:${i}">${J.map(x=>`<option value="${x.id}"${x.id===r.j?' selected':''}>${esc(x.n)}</option>`).join('')}</select></label>`:''}</div>
+   ${tc?`<div class="cud"><span class="dwsl">Driving</span><div class="fchips fsm">${[0,3,4.5,6,8,9].map(h=>`<button type="button" class="fchip${r.D===h*H?' on':''}" data-k="dh:${i}:${h}">${h?fmt(h*H).replace(' 00m',''):'None'}</button>`).join('')}</div><div class="fstep"><button type="button" data-k="ds:${i}:-15" aria-label="15 minutes less driving">−</button><span><b>${fmt(r.D)}</b></span><button type="button" data-k="ds:${i}:15" aria-label="15 minutes more driving">+</button></div></div>`:''}
+   <div class="note cui">${info}</div>`:''}</div>`}).join('');
+  const sr=stale?`<div class="cur on"><div class="cuh"><b>${dw(stale)}</b><small>${TKN[st.act]} still running from ${hm(stale)}</small></div><div class="fchips fsm"><button type="button" class="fchip${sk==='st'?' on':''}" data-k="sk:st">Shift ended at ${hm(stale)}</button>${sO?`<button type="button" class="fchip${sk==='pe'?' on':''}" data-k="sk:pe">${st.act==='r'?'Break, then worked to':'Carried on to'} the planned finish, ${hm(sO.E)}</button>`:''}</div></div>`:'';
+  const nw=R.filter(r=>r.on).length;
+  mo(`<h3>Catch Up Missed Days</h3><p>Tap each day: a day off, or worked. For a worked day set the times and roughly how much you drove: it is filled in as it should have been, with your breaks put in for you.</p>${sr}${rows}
+  <div class="note" style="margin:8px 0">Driving is shared out with a 45 minute break by every 4h 30m, and never more than 6 hours of work in a row. Days off are left as rest. Change any day afterwards from the Plan.</div>
+  <button class="tg big fpri" data-k="ok"${bad?' disabled':''}>Save ${R.length?(nw?pl2(nw,'worked day')+(R.length-nw?' and '+pl2(R.length-nw,'day off'):''):pl2(R.length,'day off')):'it'}</button><button class="tg big" data-k="no">Cancel</button>`);
+  MO.querySelectorAll('[data-cu]').forEach(el=>el.onchange=()=>{const[f,i]=el.dataset.cu.split(':'),r=R[+i];if(f==='j'){r.j=el.value;if(jobC(r.j).tc===false)r.D=0}else if(el.value)r[f]=el.value;draw()});
+  mcb={no:moX,ok:save1};R.forEach((r,i)=>{mcb['off:'+i]=()=>{r.on=false;draw()};mcb['wk:'+i]=()=>{r.on=true;draw()};[0,3,4.5,6,8,9].forEach(h=>mcb['dh:'+i+':'+h]=()=>{r.D=h*H;draw()});[-15,15].forEach(m=>mcb['ds:'+i+':'+m]=()=>{r.D=Math.max(0,Math.min(15*H,r.D+m*M));draw()})});
+  mcb['sk:st']=()=>{sk='st';draw()};mcb['sk:pe']=()=>{sk='pe';draw()}};
+ const pl2=(c,w)=>c+' '+w+(c===1?'':'s');
+ const save1=()=>{const sv=JSON.stringify(st),mk=(a,b,t,j)=>{if(b<=a)return;const x={s:a,e:b,t};if(t!=='r'&&jobsOn()){x.j=j;x.c=t==='d'?1:jobC(j).tc!==false?1:0}clear(a,b,1);st.sessions.push(x)};let se=st.se||0;
+  if(stale){const a=stale,t=st.act,j=st.cj||J[0].id;if(t==='d'&&typeof gpsOff==='function')gpsOff();
+   if(sk==='pe'&&sO){if(t==='r'){const be=Math.min(a+45*M,sO.E);mk(a,be,'r');mk(be,sO.E,'w',j)}else mk(a,sO.E,t,j);se=Math.max(se,sO.E);st.pls=Object.assign({},st.pls,{[sO.oid]:'done'})}else se=Math.max(se,a);
+   st.active=null;st.act=null;st.ad=0;st.as=st.ae=null;delete st.bpl;delete st.bcf;delete st.paq}
+  R.forEach(r=>{const O=plOcc(r.d,nxd(r.d)).filter(o=>sod(o.S)===r.d&&!o.st);
+   if(!r.on){O.forEach(o=>st.pls=Object.assign({},st.pls,{[o.oid]:'skip'}));return}
+   const[s,e]=span(r),b=cuBuild(s,e,r.D,jobC(r.j).tc!==false);b.out.forEach(x=>mk(x[0],x[1],x[2],r.j));se=Math.max(se,e);O.forEach(o=>st.pls=Object.assign({},st.pls,{[o.oid]:'done'}))});
+  st.sessions.sort((a,b)=>a.s-b.s);if(typeof fixOv==='function')fixOv();if(se)st.se=se;save();moX();render();usnap=sv;snap=sv;
+  const m=`Caught up: ${R.filter(r=>r.on).length} worked, ${R.filter(r=>!r.on).length} off. <button class="tg" data-ua="1" style="margin-left:6px">Undo</button>`;flash=m;setTimeout(()=>{if(flash===m){flash='';live()}},12000);live()};
+ draw()}
