@@ -209,7 +209,7 @@ function plWarnWhy(fr){const t=(fr.R||[]).filter(x=>x.lv==='a').map(x=>x.t).join
 function plStat(d,C){const n=C.n,D1=nxd(d),past=D1<=n,td=d===sod(n),os=C.occ.filter(o=>sod(o.S)===d&&o.st!=='skip'&&!(o.st==='done'||o.E<=n)),o2=C.T[d],logged=o2?o2.d+o2.w:0,S={d,D1,past,td,os,logged,sub:[]};
  if(os.length){/* the rest before the day's first planned shift */const rb=plRestBefore(os[0],C);if(rb)S.sub.push([rb.lv==='ok'?'mut':rb.lv,rb.t]);
   S.k='work';S.txt=os.map(o=>{const j=jobC(o.j),w=worst(C.I.get(o.oid));return `Working ${o.s.slice(0,5)}–${o.e.slice(0,5)}${multi()?' · '+esc(j.n):''}${w>=3?' <b class="bad">⚠ breaks a rule</b>':w===2?' <b class="warn">⚠ see details</b>':''}`}).join('<br>')}
- else if(td&&!logged&&(()=>{const f=C.occ.filter(o=>sod(o.S)===d&&!o.st&&o.E<=n);if(f.length)S.os=f;return f.length})()){/* today's planned shift is over but not logged yet: show it, not the rest after it */
+ else if((td||past&&d>=sod(n)-14*864e5)&&!logged&&(()=>{const f=C.occ.filter(o=>sod(o.S)===d&&!o.st&&o.E<=n);if(f.length)S.os=f;return f.length})()){/* today's planned shift is over but not logged yet: show it, not the rest after it */
   S.k='work';S.txt=S.os.map(o=>`Planned ${o.s.slice(0,5)}–${o.e.slice(0,5)}${multi()?' · '+esc(jobC(o.j).n):''} · not logged yet`).join('<br>')}
  else if(past)S.k=logged?'did':'off',S.txt=logged?'Worked '+fmt(logged).replace(' 00m',''):'Not working';
  else if(td&&st.active){S.k='work';S.txt='Working now'}
