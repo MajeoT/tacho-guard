@@ -192,7 +192,7 @@ function tkStartAsk(t,o){const n=Date.now(),A=all(),pe=A.length?A[A.length-1].e:
 
 /* Back in the app after a while, in the middle of a shift: was it all what the app has been counting? With location on, it
    also says how far you have moved since you last had the app open. */
-function tkAway(){if(st.paq||st.bcf)return;/* a shift the app started for you asks its own question first */const prev=tkSeen(),n=Date.now(),thr=tkAwy();tkMark();if($('mo').hidden&&tkRunCheck())return;
+function tkAway(){if(st.paq||st.bcf)return;/* a shift the app started for you asks its own question first */if(tkLongBrk())return;const prev=tkSeen(),n=Date.now(),thr=tkAwy();tkMark();if($('mo').hidden&&tkRunCheck())return;
  if(!thr||!prev||!st.active||!$('mo').hidden||n-prev<thr*M||n-prev>18*H){tkGeoCheck();return}
  const from=Math.max(prev,st.active),act=st.act==='x'?'d':st.act;if(n-from<thr*M)return;
  const a=tkLocOn()?tkLocAt(prev):null;
@@ -200,6 +200,25 @@ function tkAway(){if(st.paq||st.bcf)return;/* a shift the app started for you as
  tkPos(0).then(c=>{if(!$('mo').hidden||tkSeen()>n+60000)return;tkAwayAsk(prev,from,act,c?tkGeo(a,c,'where you were at '+hm(a.t),act!=='d'):null)})}
 /* A timer still running from before entries that are logged after it started (left on, then the day filled in another way):
    it would count again on top of them. Ask whether it carried on, or stop it where the log ends. Returns 1 if it asked. */
+/* A break left running for longer than any break (7 hours or more): you most likely finished and forgot to tap End Shift.
+   Ask once: the shift ended when the break started, or you went back to work and finished later, or you really are still on it. */
+function tkLongBrk(){if(st.act!=='r'||!st.active||!$('mo').hidden||st.blq===st.active)return 0;const n=Date.now(),s=st.active;if(n-s<7*H)return 0;
+ const O=typeof plOcc==='function'?plOcc(s-864e5,s+864e5).filter(o=>o.S<=s&&o.E>s):[],pe=O.length?O[0].E:0,dd=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' '+hm(t);
+ const be0=s+30*M,fe0=pe&&pe>be0+15*M&&pe<n?pe:Math.min(n,be0+2*H);
+ const at=v=>{if(!v)return 0;let t=pdt(ymd(s))+(+v.slice(0,2))*H+(+v.slice(3,5))*M;if(t<s)t+=864e5;return t};
+ mo(`<h3>Still On Your Break?</h3><p>TachoGuard has had you on a <b>break since ${dd(s)}</b>, ${n-s>=48*H?Math.floor((n-s)/(24*H))+' days':fmt(n-s)} ago. That is far longer than a break, so you most likely finished and forgot to tap End Shift.</p>
+ <button class="tg big fpri" data-k="end">My shift ended at ${hm(s)}, when the break started</button>
+ <div class="fsub" style="margin-top:12px">Or I went back to work after the break</div>
+ <div class="tr"><label>Break ended<input type="time" id="lbe" value="${hm(be0)}"></label><label>Shift ended<input type="time" id="lfe" value="${hm(fe0)}"></label></div>
+ <button class="tg big" data-k="on">Save: break, other work, then shift ended</button><div class="note bad" id="lberr"></div>
+ <p class="note">Drove after the break too? Save this, then open that day in the Plan and use Fill in what I did to share the time out.</p>
+ <button class="tg big" data-k="still">I am really still on a break</button>`);
+ const stop=(e,m)=>{const sv=JSON.stringify(st);st.active=null;st.act=null;st.ad=0;st.as=st.ae=null;delete st.bpl;st.se=e;m(st);st.sessions.sort((a,b)=>a.s-b.s);if(typeof fixOv==='function')fixOv();save();moX();render();usnap=sv;snap=sv;
+  flash=`Shift ended ${dd(e)}. Your daily rest counts from then. <button class="tg" data-ua="1" style="margin-left:6px">Undo</button>`;setTimeout(()=>{flash='';live()},12000);live()};
+ mcb={no:()=>{st.blq=s;save();moX()},still:()=>{st.blq=s;save();moX()},end:()=>stop(s,()=>{}),
+  on:()=>{const be=at($('lbe').value),fe=at($('lfe').value),er=t=>{$('lberr').textContent=t};
+   if(!be||!fe){er('Enter both times.');return}if(be<s+M){er('The break must end after it started, at '+hm(s)+'.');return}if(fe<=be){er('The shift must end after the break.');return}if(fe>n){er('The shift end cannot be in the future.');return}if(fe-s>16*H){er('That is more than 16 hours after the break started. Check the times.');return}
+   stop(fe,S=>{S.sessions.push({s,e:be,t:'r'},{s:be,e:fe,t:'w',j:S.cj,c:1})})}};return 1}
 function tkRunCheck(){if(!st.active||!st.act||st.act==='r')return 0;const n=Date.now(),L=st.sessions.filter(x=>x.t!=='r'&&x.e>st.active+M&&x.e<=n+M);if(!L.length)return 0;
  const e=Math.min(n,Math.max(...L.map(x=>x.e))),a0=st.active,act=st.act==='x'?'d':st.act,day=t=>(sod(t)===sod(n)?'today ':sod(t)===sod(n)-864e5||sod(t)===sod(sod(n)-1)?'yesterday ':'on '+new Date(t).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})+' ')+'at '+hm(t);
  if(n-e<5*M){st.active=e;save();render();return 0}
@@ -672,10 +691,11 @@ function tkRulesHtml(R,head,fx){if(!R||!R.G.length)return '';fx=fx||{};
    When it is due, the break is logged at that length and what you said comes next starts then; the next time the app is in
    front of you it checks how long the break really was (st.bcf), in case a planned 15 turned into a 45. */
 function brkPlanAsk(){if(st.act!=='r'||!st.active||!$('mo').hidden)return;const s=st.active,tc=isTc(),A=st.sessions.filter(x=>x.t!=='r'&&x.e<=s+M).sort((a,b)=>a.e-b.e),lw=A[A.length-1];
- const own=st.bpl&&st.bpl.s===s;let len=own?st.bpl.len:null,nx=own?st.bpl.nx:(lw&&lw.e>s-30*M?lw.t:'w');if(nx==='d'&&!tc)nx='x';if(nx==='x'&&tc)nx='d';
+ /* a 15 taken earlier: this break is the second part of the split, so 30 finishes it */let sp2=false;if(tc&&typeof brkp==='function'){try{brkp(all());sp2=bp}catch(e){}}
+ const own=st.bpl&&st.bpl.s===s;let len=own?st.bpl.len:(sp2?30:null),nx=own?st.bpl.nx:(lw&&lw.e>s-30*M?lw.t:'w');if(nx==='d'&&!tc)nx='x';if(nx==='x'&&tc)nx='d';
  const K=[tc?'d':'x','w','p','e'];
  const draw=()=>{mo(`<h3>Break From ${hm(s)}</h3><p>So TachoGuard can carry on for you if you forget to tap: how long is your break, and what are you doing after it?</p>
-  <div class="fsub">How long?</div><div class="fchips">${[15,30,45,60].map(m=>`<button type="button" class="fchip${len===m?' on':''}" data-k="l${m}">${m} min<small> until ${hm(s+m*M)}</small></button>`).join('')}</div>
+  ${sp2?`<div class="note ok" style="margin:4px 0 8px">You had a 15 minute break earlier, so <b>30 minutes</b> finishes your driving break (15 + 30).</div>`:''}<div class="fsub">How long?</div><div class="fchips">${[15,30,45,60].map(m=>`<button type="button" class="fchip${len===m?' on':''}" data-k="l${m}">${m} min<small> until ${hm(s+m*M)}${sp2&&m===30?' · finishes the split':''}</small></button>`).join('')}</div>
   <div class="fsub" style="margin-top:10px">Then</div><div class="fchips">${K.map(k=>`<button type="button" class="fchip${nx===k?' on':''}" data-k="n${k}">${k==='e'?'🏁 End my shift':TKI[k]+' '+TKN[k]}</button>`).join('')}</div>
   ${len?`<div class="note" style="margin-top:8px">At <b>${hm(s+len*M)}</b> ${nx==='e'?`your shift ends, at ${hm(s)} when the break started, and your daily rest counts from then`:`<b>${TKN[nx].toLowerCase()}</b> starts by itself`}. Tap something before then to change it. Next time you open TachoGuard it checks how long the break really was.</div>`:''}
   <button class="tg big fpri" data-k="ok"${len?'':' disabled'}>Save</button><button class="tg big" data-k="no">Not sure, I will tap when I am back</button>`);
