@@ -465,6 +465,7 @@ html.molock,html.molock body{overflow:hidden;overscroll-behavior:none}.mb,#sed,#
 .fsw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 0;cursor:pointer;font-weight:600}.fsw small{display:block;font-weight:400;font-size:12px;color:var(--mut);margin-top:2px}
 .fstep{display:flex;align-items:center;gap:8px}.fstep button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--bd2);background:var(--card);color:var(--tx);font-size:22px;line-height:1;cursor:pointer;flex:none}
 .fstep input{width:74px;text-align:center;font:700 20px var(--body);margin:0}.fstep span{color:var(--mut);font-size:14px}
+.mb{position:relative}.mox{float:right;position:sticky;top:0;z-index:2;margin:-6px -6px 4px 10px;width:38px;height:38px;border-radius:50%;border:1px solid var(--bd2);background:var(--card);color:var(--mut);font-size:17px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}.mox:hover{color:var(--tx)}
 /* the time between the − and + buttons has a fixed width, so the buttons never move as the number grows */
 .fstep>span{flex:none;width:92px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}.dws b,.dwl .dws b{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}.dws b{width:66px}.dwl .dws b{width:62px;min-width:62px}.dwcc .dws b{width:auto}
 .freq{display:flex;gap:8px;font-size:14px;line-height:1.4;margin-top:6px}.freq span{flex:1}.freq.ok{color:var(--tx)}.freq .fi{flex:none;width:16px}.freq.ok .fi{color:var(--okc,var(--ok))}.freq.warn{color:var(--wnc,var(--warn))}.freq.bad{color:var(--bad)}.freq.mut{color:var(--tx2,var(--mut))}.fchk{background:var(--sub);border-radius:14px;padding:10px 12px}
@@ -621,7 +622,7 @@ html.molock,html.molock body{overflow:hidden;overscroll-behavior:none}.mb,#sed,#
 <div id="sheet" hidden></div>
 <div id="mo" hidden></div>
 <script>
-const APPV='tg-2026-12-09-233';
+const APPV='tg-2026-12-09-234';
 const K='tachoguard.v1',H=3600000,M=60000;
 let st={sessions:[],active:null,act:null,ad:0,as:null,ae:null,alerts:true,gps:false,tc:{c:'',u:''},arch:{},walks:[],wd:null};
 /* make a record safe to use: wrong types from a damaged backup or account record are dropped, so the app always opens */
@@ -915,12 +916,18 @@ let snap=null,mcb={},bu=[];
 const bsig=()=>st.sessions.length+'|'+st.sessions.reduce((q,x)=>q+x.s+x.e,0)+'|'+st.act+'|'+st.active+'|'+(st.rs||0);
 function unBreak(){const u=bu[bu.length-1];if(!u||u.g!==bsig()){bu=[];render();return}bu.pop();const o=JSON.parse(u.s);['sessions','active','ad','as','ae','rs','bdone'].forEach(k=>{if(k in o)st[k]=o[k];else delete st[k]});flash=u.n+' minutes removed from your break.';setTimeout(()=>{flash='';live()},6000);save();render()}
 /* MOU: this box was opened by a tap (not by the app itself), so a change from another device waits for it to close */
-let MOU=false;const mo=h=>{MOU=Date.now()-(window.TGLT||0)<2500;MO.innerHTML='<div class="mb">'+h+'</div>';MO.hidden=false};
+/* Every pop-up can be closed: the ✕ in its corner, or the phone's back button. Closing does what its own cancel does (mcb.no), else just closes.
+   A question the app asked by itself (not straight after a tap) that is closed unanswered puts the app's own questions on hold for 15 minutes,
+   so it does not pop straight back up: they are drawn but kept hidden until then, and asked again later. */
+let MOU=false,moQ=0,moQT=0,mcb0=null;const mo=h=>{MOU=Date.now()-(window.TGLT||0)<2500&&(window.TGLT||0)>moQT+400;mcb0=mcb;MO.innerHTML='<div class="mb"><button type="button" class="mox" data-k="__x" aria-label="Close">✕</button>'+h+'</div>';
+ if(!MOU&&Date.now()<moQ){MO.hidden=true;return}MO.hidden=false;try{if(!(history.state&&history.state.tgmo))history.pushState({tgmo:1},'')}catch(e){}};
+const moClose=()=>{if(MO.hidden)return;const auto=!MOU;/* only this pop-up's own cancel: handlers left over from an earlier pop-up are not run */try{if(mcb&&mcb!==mcb0&&typeof mcb.no==='function')mcb.no();else moX()}catch(e){moX()}if(auto){moQ=Date.now()+15*60000;moQT=Date.now()}};
+window.addEventListener('popstate',()=>{if(!MO.hidden){moClose();if(!MO.hidden){try{history.pushState({tgmo:1},'')}catch(e){}}}});
 const moX=()=>{MO.hidden=true;MO.innerHTML=''};
 /* while a pop-up is open the page behind it must not scroll: lock it, and swallow scrolling on the dimmed area around the pop-up */
 new MutationObserver(()=>{document.documentElement.classList.toggle('molock',!MO.hidden)}).observe(MO,{attributes:true,attributeFilter:['hidden']});
 ['touchmove','wheel'].forEach(ev=>MO.addEventListener(ev,e=>{if(!e.target.closest('.mb'))e.preventDefault()},{passive:false}));
-MO.onclick=e=>{const b=e.target.closest('[data-k]'),k=b&&b.dataset.k;if(k&&mcb[k])mcb[k](b)};
+MO.onclick=e=>{const b=e.target.closest('[data-k]'),k=b&&b.dataset.k;if(k==='__x'){moClose();return}if(k&&mcb[k])mcb[k](b)};
 /* A typed HH:MM can mean more than one moment: the day before or after, and when the clocks go back 01:00 to 02:00 happens twice.
    Every matching moment is listed, and each caller picks the one it means. */
 const tCands=(v,ref)=>{const[h,m]=v.split(':').map(Number),o=[];[-2,-1,0,1,2].forEach(k=>{const d=new Date(ref);d.setDate(d.getDate()+k);d.setHours(h,m,0,0);const x=d.getTime();[x-H,x,x+H].forEach(y=>{if(hm(y)===hm(x)&&!o.includes(y))o.push(y)})});return o.sort((a,b)=>a-b)};
