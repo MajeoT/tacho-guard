@@ -215,7 +215,7 @@ function tkLongBrk(){if(st.act!=='r'||!st.active||!$('mo').hidden||st.blq===st.a
  <button class="tg big" data-k="still">I am really still on a break</button>`);
  const stop=(e,m)=>{const sv=JSON.stringify(st);st.active=null;st.act=null;st.ad=0;st.as=st.ae=null;delete st.bpl;st.se=e;m(st);st.sessions.sort((a,b)=>a.s-b.s);if(typeof fixOv==='function')fixOv();save();moX();render();usnap=sv;snap=sv;
   flash=`Shift ended ${dd(e)}. Your daily rest counts from then. <button class="tg" data-ua="1" style="margin-left:6px">Undo</button>`;setTimeout(()=>{flash='';live()},12000);live()};
- mcb={no:()=>{st.blq=s;save();moX()},still:()=>{st.blq=s;save();moX()},end:()=>stop(s,()=>{}),
+ mcb={no:moX,still:()=>{st.blq=s;save();moX()},end:()=>stop(s,()=>{}),
   on:()=>{const be=at($('lbe').value),fe=at($('lfe').value),er=t=>{$('lberr').textContent=t};
    if(!be||!fe){er('Enter both times.');return}if(be<s+M){er('The break must end after it started, at '+hm(s)+'.');return}if(fe<=be){er('The shift must end after the break.');return}if(fe>n){er('The shift end cannot be in the future.');return}if(fe-s>16*H){er('That is more than 16 hours after the break started. Check the times.');return}
    stop(fe,S=>{S.sessions.push({s,e:be,t:'r'},{s:be,e:fe,t:'w',j:S.cj,c:1})})}};return 1}
