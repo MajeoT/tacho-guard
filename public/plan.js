@@ -26,13 +26,13 @@ function plOcc(from,to){const out=[],X=new Set(st.plx||[]),S=st.pls||{};
 function plSpans(extra,skipId){const n=Date.now(),sp=[];
  /* the checks only look back to the start of the working time period and the fortnight before this week, so older logs are left out (much faster with a year of records) */
  const cut=Math.min(refMinS(n),wkS(n)-21*864e5);
- all().forEach(x=>{if(x.t==='r'||x.e<cut)return;sp.push({s:x.s,e:Math.min(x.e,n),w:x.t==='p'?0:x.e-x.s,dv:x.t==='d'?Math.min(x.e,n)-x.s:0,tc:x.t==='d'||onCard(x),log:1})});
+ all().forEach(x=>{if(x.t==='r'||x.e<cut)return;sp.push({s:x.s,e:Math.min(x.e,n),w:x.t==='p'?0:x.e-x.s,dv:x.t==='d'?Math.min(x.e,n)-x.s:0,tc:x.t==='d'||onCard(x),log:1,mm:x.mm?1:0})});
  const lastLog=sp.length?Math.max(...sp.map(x=>x.e)):0;
  const logs=sp.slice();
  const working=!!st.active&&st.act!=='r';
  plOcc(n-14*864e5,n+400*864e5).forEach(o=>{if(o.oid===skipId||o.st==='skip')return;
   /* the shift you are working now: it is marked done once it starts, but the rest of it is still to come, so keep its planned end */
-  if(o.st==='done'){if(working&&o.S<n&&o.E>n){const j=jobC(o.j),tc=j.tc!==false,w=Math.max(0,o.E-n-(o.br||0)*M);sp.push({s:n,e:o.E,w,dv:tc?Math.min(w,(o.dr||0)*H):0,tc,br:o.br||0,id:o.oid,o})}return}
+  if(o.st==='done'){if(working&&o.S<n&&o.E>n){const j=jobC(o.j),tc=j.tc!==false,w=Math.max(0,o.E-n-(o.br||0)*M);sp.push({s:n,e:o.E,w,dv:tc?Math.min(w,(o.dr||0)*H):0,tc,br:o.br||0,id:o.oid,o,mm:typeof mmOn==='function'&&mmOn()?1:0})}return}
   /* a planned shift that has finished with nothing logged and no answer yet counts as worked until you say what happened (back
      14 days, as far as the reminders go), so a day is never half counted: Today lists them all */
   if(o.E<=n){if(logs.some(x=>x.e>o.S-H&&x.s<o.E+H))return;const j=jobC(o.j),tc=j.tc!==false,w=Math.max(0,o.E-o.S-(o.br||0)*M);sp.push({s:o.S,e:o.E,w,dv:tc?Math.min(w,(o.dr||0)*H):0,tc,br:o.br||0,id:o.oid,o,past:1});return}
@@ -61,17 +61,20 @@ function plCheck(sp){const I=new Map(),RI=new Map(),add=(x,lv,t)=>{if(x.log)retu
     else add(first,'a','The rest before this shift ('+fmt(len)+') is a reduced weekly rest. You must pay back '+fmt(45*H-len)+' by the end of '+dlong(add7(wkS(gs),4)-6e4)+'.');
     prevRed=true}else prevRed=false;
    lastWE=c.s;redD=0;ri.wk=true;ri.red0=0}
-  else if(ci&&c.gap<11*H){redD++;add(first,redD>3?'r':'a',redD>3?'This is your '+redD+'th reduced daily rest ('+fmt(c.gap)+') since your weekly rest. Only 3 are allowed.':'Only '+fmt(c.gap)+' rest before this shift: a reduced daily rest ('+redD+' of 3 since your weekly rest).')}
+  else if(ci&&c.gap<11*H&&!(c.gap>=9*H&&SH[ci-1].sp.some((x,k,a)=>k&&x.s-a[k-1].e>=3*H))){redD++;add(first,redD>3?'r':'a',redD>3?'This is your '+redD+'th reduced daily rest ('+fmt(c.gap)+') since your weekly rest. Only 3 are allowed.':'Only '+fmt(c.gap)+' rest before this shift: a reduced daily rest ('+redD+' of 3 since your weekly rest).')}
   /* how many reduced daily rests are used before and after this shift, for the Rest before line in the Plan */
   if(ci&&first.id&&!first.log)RI.set(first.id,Object.assign(ri,{red:redD}));
   /* 6 day rule: work running past the weekly rest deadline */
   if(c.e>lastWE+144*H)c.sp.forEach(x=>{if(x.e>lastWE+144*H)add(x,'r','Your weekly rest must start by '+dlong(lastWE+144*H)+' '+hm(lastWE+144*H)+' (6 days after your last one). This shift runs past it.')});
   /* daily rest inside 24h of shift start */
-  const len=c.e-c.s;if(len>15*H)pl.forEach(x=>add(x,'r','This shift spreads over '+fmt(len)+' from '+hm(c.s)+'. You need at least a 9 hour rest within 24 hours, so a shift can spread over 15 hours at most.'));
+  const len=c.e-c.s,mm=c.sp.some(x=>x.mm);if(mm){if(len>21*H)pl.forEach(x=>add(x,'r','This shift spreads over '+fmt(len)+' from '+hm(c.s)+'. With two drivers you need a 9 hour rest within 30 hours, so a shift can spread over 21 hours at most.'));else if(len>19*H)pl.forEach(x=>add(x,'a','This shift spreads over '+fmt(len)+'. With two drivers that only leaves room for a 9 hour daily rest, which counts as a reduced one.'))}
+  else if(len>15*H)pl.forEach(x=>add(x,'r','This shift spreads over '+fmt(len)+' from '+hm(c.s)+'. You need at least a 9 hour rest within 24 hours, so a shift can spread over 15 hours at most.'));
   else if(len>13*H)pl.forEach(x=>add(x,'a','This shift spreads over '+fmt(len)+'. That only leaves room for a reduced 9 hour daily rest.'));
   /* night work: any work between 00:00 and 04:00 limits work to 10h */
   const night=c.sp.some(x=>{for(let d=sod(x.s);d<x.e;d=nxd(d)){if(x.s<plAt(d,'04:00')&&x.e>d)return true}return false});
-  if(night&&c.w>10*H)pl.forEach(x=>add(x,'r','Part of this shift is between 00:00 and 04:00, so working time is limited to 10 hours (this has '+fmt(c.w)+'). Only a workforce or collective agreement can extend it.'));
+  /* the 10 hours count in each 24 hours from the start of this shift, so a second shift inside those 24 hours adds to it */
+  const w24=night?sp.reduce((q,x)=>q+x.w*Math.max(0,Math.min(x.e,c.s+24*H)-Math.max(x.s,c.s))/((x.e-x.s)||1),0):0;
+  if(night&&w24>10*H)pl.forEach(x=>add(x,'r','Part of this shift is between 00:00 and 04:00, so working time is limited to 10 hours in 24 hours (this has '+fmt(w24)+'). Only a workforce or collective agreement can extend it.'));
   else if(night)pl.forEach(x=>add(x,'i','Night work (00:00 to 04:00): working time is limited to 10 hours in 24 hours.'));
   /* working time breaks */
   pl.forEach(x=>{if(x.tc&&x.dv>9*H&&x.br<90)add(x,'a','Over 9 hours of driving needs two driving breaks: 45 minutes after each 4h 30m, so at least 90 minutes in all. You have '+(x.br||0)+' min planned.');else if(x.tc&&x.dv>=270*M&&x.br<45)add(x,'a','4h 30m or more of driving needs at least 45 minutes of breaks (one 45, or 15 then 30). You have '+(x.br||0)+' min planned.');else if(x.w>9*H&&x.br<45)add(x,'a','Over 9 hours of work needs at least 45 minutes of breaks in total (you have '+(x.br||0)+' min planned).');else if(x.w>6*H&&x.br<30)add(x,'a','Over 6 hours of work needs at least a 30 minute break (you have '+(x.br||0)+' min planned).')});
