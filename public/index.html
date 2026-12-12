@@ -661,7 +661,7 @@ html.molock,html.molock body{overflow:hidden;overscroll-behavior:none}.mb,#sed,#
 <div id="sheet" hidden></div>
 <div id="mo" hidden></div>
 <script>
-const APPV='tg-2026-12-12-237';
+const APPV='tg-2026-12-12-238';
 const K='tachoguard.v1',H=3600000,M=60000;
 let st={sessions:[],active:null,act:null,ad:0,as:null,ae:null,alerts:true,gps:false,tc:{c:'',u:''},arch:{},walks:[],wd:null};
 /* make a record safe to use: wrong types from a damaged backup or account record are dropped, so the app always opens */
@@ -1023,7 +1023,7 @@ function legalStart(t){t=t||'d';
  const I=typeof wrInfo==='function'?wrInfo():null,wOk=I&&I.anc!==null,mm=mmOn(),DW=mm?30*H:24*H,need11=wOk&&I.redD>=3&&!mm,dr9=need11?11:9;
  if(b.d>=270*M)R.push([e+(b.q?30:45)*M,'You have driven '+fmt(b.d)+' since your last full break, so you need a '+(b.q?'30':'45')+' minute break before driving',1,'driving break']);
  if(ss&&WT.left<=0)R.push([e+WT.need*M,'You have worked '+fmt(WT.tot)+(WT.rn>=6*H?', '+fmt(WT.rn)+' of it in a row,':'')+' with '+Math.round(WT.brk/M)+' minutes of breaks, so you need a break of '+WT.need+' minutes first',2,'working time break']);
- if(day>=(extLeft?10:9)*H)R.push([e+11*H,'You have driven '+fmt(day)+' this shift, which is your daily limit, so you need your daily rest before driving again (11 hours, or 9 if reduced)',1,'daily driving limit']);
+ if(day>=(extLeft?10:9)*H)R.push([e+dr9*H,'You have driven '+fmt(day)+' this shift, which is your daily limit, so you need your daily rest before driving again (11 hours, or 9 if reduced)',1,'daily driving limit']);
  if(ss&&n>ss+DW-dr9*H)R.push([e+dr9*H,'Your shift started at '+tt(ss)+'. A daily rest of at least '+dr9+' hours has to be finished within '+DW/H+' hours'+(mm?' (two drivers)':'')+', by '+tt(ss+DW)+', so there is no time left to start again before resting',0,'24 hour window']);
  if(!ss&&need11&&gap<11*H)R.push([l.e+11*H,'You have used all 3 reduced daily rests since your last weekly rest, so this rest has to be a full 11 hours',0,'11 hour daily rest']);
  if(wkd>=56*H||fn>=90*H)R.push([nwk(w),wkd>=56*H?'You have driven '+fmt(wkd)+' this week, the 56 hour weekly limit':'You have driven '+fmt(fn)+' over two weeks, the 90 hour fortnight limit',1,'weekly driving limit']);
