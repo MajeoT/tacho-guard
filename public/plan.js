@@ -894,6 +894,6 @@ function catchUp(){const n=Date.now(),{days,stale}=cuDays();if(!days.length&&!st
   R.forEach(r=>{const O=plOcc(r.d,nxd(r.d)).filter(o=>sod(o.S)===r.d&&!o.st);
    if(!r.on){O.forEach(o=>st.pls=Object.assign({},st.pls,{[o.oid]:'skip'}));return}
    const[s,e]=span(r),b=cuBuild(s,e,r.D,jobC(r.j).tc!==false);b.out.forEach(x=>mk(x[0],x[1],x[2],r.j));se=Math.max(se,e);O.forEach(o=>st.pls=Object.assign({},st.pls,{[o.oid]:'done'}))});
-  st.sessions.sort((a,b)=>a.s-b.s);if(typeof fixOv==='function')fixOv();if(se)st.se=se;save();moX();render();usnap=sv;snap=sv;
+  st.sessions.sort((a,b)=>a.s-b.s);if(typeof fixOv==='function')fixOv();if(se)st.se=se;/* days you have just filled in need no last day check */if(se&&(st.aud||0)<se)st.aud=se;save();moX();render();usnap=sv;snap=sv;
   const m=`Caught up: ${R.filter(r=>r.on).length} worked, ${R.filter(r=>!r.on).length} off. <button class="tg" data-ua="1" style="margin-left:6px">Undo</button>`;flash=m;setTimeout(()=>{if(flash===m){flash='';live()}},12000);live()};
  draw()}
