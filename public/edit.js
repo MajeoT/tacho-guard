@@ -174,7 +174,7 @@ function seClick(e){const b=e.target.closest('[data-sk]');if(!b||!SE)return;SE.r
  else if(k==='rfb'){/* add the break the rules needed, ending when the limit was passed: the add panel opens with it set, to check and add */const at=+a,len=+v;SE.pan={k:'add',t:'r',s:Math.max(SE.S,Math.round((at-len*M)/M)*M),len};SE.open=null}
  else if(k==='toend'){seToEnd();SE.dirty=true}
  else if(k==='wiz'){const d=sod(SE.S);if(SE.dirty){mo(`<h3>Leave Without Saving?</h3><p>Your changes here will be lost.</p><button class="tg big bad" data-k="ok">Leave and open Fill in my day</button><button class="tg big" data-k="no">Keep editing</button>`);mcb={no:moX,ok:()=>{moX();seClose();tkFill(null,d)}};return}seClose();tkFill(null,d);return}
- else if(k==='save'){seSave();return}else if(k==='clr'){const ss=SE.S;seClose();clearShift(ss,all());return}
+ else if(k==='save'){seSave();return}else if(k==='clr'){const ss=SE.S,se=SE.B.some(b=>b.run)?0:SE.E0;seClose();clearShift(ss,all(),se);return}
  seDraw();if(k==='sp2'||k==='pan'||k==='addin'||k==='rfb'||(P&&(k==='pa'||(k==='pp'&&a!=='add')))){const el=$('sed');if(el)el.scrollTop=0}}
 
 function seChange(e){const x=e.target.closest('[data-se]');if(!x||!SE||x.value==='')return;const[k,a]=x.dataset.se.split(':');if(k==='bnt')return;

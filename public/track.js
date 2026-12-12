@@ -132,15 +132,19 @@ function acctAsk(o){tkJ=o.j||null;const tc=o.j?jobC(o.j).tc!==false:isTc(),T=(o.
   /* worked about 6 hours in a row, or driven close to 4h 30m, with no break given: ask when it was */
   const rs0=Math.max(0,rest),W0=T-(on.r?B:0)-(on.p?amt.p:0)-(def==='p'?rs0:0),D0=tc?(def==='d'?rs0:0)+(on.d?amt.d:0):0,wr=pre.w0/M+W0,dr=pre.d0/M+D0,lim=!on.r&&!nlim&&(wr>=360||(tc&&dr>=240));
   const limH=lim?`<div class="wn" style="margin:8px 0">⚠ That is about <b>${wr>=360?tkF(Math.round(wr/5)*5)+'</b> of work in a row':tkF(Math.round(dr/5)*5)+'</b> of driving since your last full break'}. <b>When did you take your break?</b><div class="fchips fsm" style="margin-top:6px"><button type="button" class="fchip" data-ak="lb:y">I had a break</button><button type="button" class="fchip" data-ak="lb:n">Not yet</button></div></div>`:'';
-  const row=k=>`<div class="acr${on[k]?' on':''}"><label class="fsw" style="margin:0"><span>${TKI[k]} ${k==='w'?'Did you do other work?':k==='d'?'Did you drive?':mm2?'Time as the passenger (POA)?':'Did you have POA (waiting time)?'}</span><span class="swt"><input type="checkbox" data-ak="t:${k}"${on[k]?' checked':''} aria-label="${TKN[k]}"><i></i></span></label>${on[k]?`<div class="fsub">Roughly how long?</div><div class="fchips fsm">${(k==='p'?pch:chips[k]).filter(m=>m<=T).map(m=>`<button type="button" class="fchip${amt[k]===m?' on':''}" data-ak="a:${k}:${m}">${tkF(m)}</button>`).join('')}</div><div class="fstep"><button type="button" data-ak="s:${k}:-5" aria-label="5 minutes less">−5</button><span><b>${tkF(amt[k])}</b></span><button type="button" data-ak="s:${k}:5" aria-label="5 minutes more">+5</button></div>${k==='p'?`<div class="note" style="margin-top:6px">${tkPoaTip(mm2)}</div>`:''}`:''}</div>`;
-  mo(`<h3>${o.title}</h3><p>${o.lead||''} That is <b>${tkF(T)}</b> to account for, from ${hm(o.from)} to ${hm(o.to)}. Turn on what you did. ${def==='w'&&!o.mid?'Anything left over counts as other work, which is how most shifts start.':'Anything left over stays as '+tkLow(def)+'.'}</p>${o.allBtn?`<button class="tg big" data-k="all" style="margin-bottom:10px">✓ ${o.allBtn}</button>`:''}${o.geo?`<div class="note" style="margin:-4px 0 10px">${o.geo.txt}</div>`:''}<div class="acq">
+  /* one line a row: what it is, how long (a dropdown, once it is on) and the switch, so turning one on moves nothing */
+  const opts=v=>{const L=[];for(let m=5;m<=T;m+=m<60?5:15)L.push(m);if(v&&L.indexOf(v)<0)L.push(v);L.sort((a,b)=>a-b);return L.map(m=>`<option value="${m}"${m===v?' selected':''}>${tkF(m)}</option>`).join('')};
+  const sw=k=>`<span class="swt"><input type="checkbox" id="ak_${k}" data-ak="t:${k}"${on[k]?' checked':''} aria-label="${TKN[k]}"><i></i></span>`;
+  const row=k=>`<div class="acr acl${on[k]?' on':''}"><label class="acn" for="ak_${k}">${TKI[k]} ${on[k]?(k==='p'&&mm2?'Passenger (POA)':TKN[k]):k==='w'?'Did you do other work?':k==='d'?'Did you drive?':mm2?'Time as the passenger (POA)?':'Did you have POA?'}</label>${on[k]?`<select data-ak="v:${k}" aria-label="${TKN[k]}, roughly how long">${opts(amt[k])}</select>`:''}${sw(k)}</div>`;
+  const bo=bchips.filter(b=>b.reduce((q,x)=>q+x,0)<T);if(brk.length&&!bo.some(b=>b.join('+')===brk.join('+')))bo.push(brk);
+  mo(`<h3>${o.title}</h3><p>${o.lead||''} <b>${tkF(T)}</b>${(o.lead||'').indexOf(hm(o.from))>=0?' in all':', '+hm(o.from)+' to '+hm(o.to)}. Turn on what you did. ${def==='w'&&!o.mid?'The rest counts as other work.':'The rest stays as '+tkLow(def)+'.'}</p>${o.allBtn?`<button class="tg big" data-k="all" style="margin-bottom:10px">✓ ${o.allBtn}</button>`:''}${o.geo?`<div class="note" style="margin:-4px 0 10px">${o.geo.txt}</div>`:''}<div class="acq">
   ${o.quick&&tc?`<div class="acr${mm2?' on':''}"><label class="fsw" style="margin:0"><span>👥 Two drivers (double manning)?</span><span class="swt"><input type="checkbox" data-ak="t:m"${mm2?' checked':''} aria-label="Two drivers"><i></i></span></label>${mm2?`<div class="note" style="margin-top:4px">Put in your own driving, and your time as the passenger as POA. You then need 9 hours of rest within 30 hours of starting.</div>${on.d&&on.p?`<div class="fsub">Who drove first?</div><div class="fchips fsm"><button type="button" class="fchip${pf?'':' on'}" data-ak="f:0">Me</button><button type="button" class="fchip${pf?' on':''}" data-ak="f:1">The other driver</button></div>`:''}`:''}</div>`:''}
   ${kinds.map(row).join('')}
   ${limH}
-  <div class="acr${on.r?' on':''}"><label class="fsw" style="margin:0"><span>🛏 Did you have a break?</span><span class="swt"><input type="checkbox" data-ak="t:r"${on.r?' checked':''} aria-label="Break"><i></i></span></label>${on.r?`<div class="fsub">Which?</div><div class="fchips fsm">${bchips.filter(b=>b.reduce((q,x)=>q+x,0)<T).map(b=>`<button type="button" class="fchip${brk.join('+')===b.join('+')?' on':''}" data-ak="b:${b.join('+')}">${b.map(x=>x+' min').join(' + ')}</button>`).join('')}</div><div class="fsub">Roughly when did ${brk.length>1?'the first one':'it'} start? <span class="note">Leave it blank and it works it out.</span></div><div class="tr"><label>Started at<input type="time" data-ak="bt" value="${bt!==null?hm(bt):''}"></label>${bt!==null?'<button type="button" class="tg" data-ak="bc">Work it out for me</button>':''}</div>${bt!==null&&!E&&rest>=0?`<div class="note bad">A ${brk[0]} minute break at ${hm(bt)} does not fit between ${hm(o.from)} and ${hm(o.to)} with those amounts.</div>`:''}`:''}</div>
+  <div class="acr${on.r?' on':''}"><div class="acl"><label class="acn" for="ak_r">${TKI.r} ${on.r?'Break':'Did you have a break?'}</label>${on.r?`<select data-ak="bs" aria-label="Which break">${bo.map(b=>`<option value="${b.join('+')}"${brk.join('+')===b.join('+')?' selected':''}>${b.map(x=>x+' min').join(' + ')}</option>`).join('')}</select>`:''}${sw('r')}</div>${on.r?`<div class="acw"><label for="ak_bt">${brk.length>1?'First one at':'Started at'} about</label><input type="time" id="ak_bt" data-ak="bt" value="${bt!==null?hm(bt):''}">${bt!==null?'<button type="button" class="tg" data-ak="bc">Clear</button>':'<span class="note">optional</span>'}</div>${bt!==null&&!E&&rest>=0?`<div class="note bad">A ${brk[0]} minute break at ${hm(bt)} does not fit between ${hm(o.from)} and ${hm(o.to)} with those amounts.</div>`:''}`:''}</div>
   </div><div class="fsum">${rest<0?`<span class="bad">That adds up to more than ${tkF(T)}. Take some off.</span>`:`${TKI[def]} ${TKN[def]}: <b>${tkF(rest)}</b> (the rest)`}</div>
   ${o.nowAsk?`<div class="fsub" style="margin-top:10px">What are you doing now?</div><div class="fchips fsm">${[...(tc?['d']:[]),'w','p','r'].map(k=>`<button type="button" class="fchip${(nowA||def)===k?' on':''}" data-ak="nw:${k}">${TKI[k]} ${TKN[k]}</button>`).join('')}</div>`:''}
-  ${E?tkLogView(E,o.from,o.to):''}
+  ${E?tkLogView(E,o.from,o.to,1):''}
   ${J&&J.pen&&J.pen.length?tkPen(J.pen):''}
   ${J&&J.next?`<div class="note" style="margin-top:8px">${J.next}</div>`:''}
   <div class="note bad" id="akerr"></div><button class="tg big fpri" data-k="ok"${rest<0?' disabled':''}>${o.ok||'Save'}${J&&J.pen&&J.pen.length?' as it is':''}</button>${(o.extra||[]).map(([k,l])=>`<button class="tg big" data-k="x_${k}">${l}</button>`).join('')}${o.back?'<button class="tg big" data-k="bk">← Back</button>':''}<button class="tg big" data-k="no">${o.cancelTxt||'Cancel'}</button>`);
@@ -151,11 +155,12 @@ function acctAsk(o){tkJ=o.j||null;const tc=o.j?jobC(o.j).tc!==false:isTc(),T=(o.
   else if(k==='t'){on[a]=b.tagName==='INPUT'?b.checked:!on[a];if(a!=='r'&&on[a]&&!amt[a])amt[a]=Math.min(a==='d'?60:30,Math.floor(T/15)*15)||15;if(a==='r'&&on.r&&!brk.length)brk=T>9*60?[45]:T>6*60?[30]:[15]}
   else if(k==='lb'){if(a==='y'){on.r=true;if(!brk.length)brk=T>9*60?[45]:T>6*60?[30]:[15]}else nlim=true}
   else if(k==='bt'){const v0=b.value;if(!v0)bt=null;else{let x=prevT(v0,o.to+M);if(x<o.from)x=o.from;bt=x}}else if(k==='bc')bt=null;else if(k==='nw')nowA=a;
+  else if(k==='v')amt[a]=Math.max(0,Math.min(T,+b.value||0));else if(k==='bs')brk=b.value.split('+').map(Number);
   else if(k==='a')amt[a]=+v;else if(k==='s')amt[a]=Math.max(0,Math.min(T,amt[a]+ +v));else if(k==='b')brk=a.split('+').map(Number);draw()};
  tkEv=ev;draw()}
 /* the toggles and chips of acctAsk (the pop-up's own buttons still go through its usual handler) */
 let tkEv=null;
-document.addEventListener('click',e=>{const b=e.target.closest('[data-ak]');if(tkEv&&b&&b.tagName!=='INPUT'&&!$('mo').hidden)tkEv(e)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ak]');if(tkEv&&b&&b.tagName!=='INPUT'&&b.tagName!=='SELECT'&&!$('mo').hidden)tkEv(e)});
 document.addEventListener('change',e=>{if(tkEv&&e.target.closest&&e.target.closest('[data-ak]')&&!$('mo').hidden)tkEv(e)});
 
 /* The entries as they will go in the log: a bar from start to finish in the activity colours, then one line per entry */
@@ -172,12 +177,16 @@ function tkLogView(E,from,to,fold){const L=E.slice().sort((a,b)=>a.s-b.s),seg=[]
 function tkPut(E,from,to){clear(from,to,1);E.forEach(x=>st.sessions.push(x));if(st.rs&&from<st.rs)st.rs=from}
 
 /* Starting a shift: when did you really start? (and, with location on, where) */
-function tkStartAsk(t,o){const n=Date.now(),A=all(),pe=A.length?A[A.length-1].e:0,ps=o?o.S:0,opts=[],PL=tkLocOn()?(st.places||[]):[];
- if(o&&ps<n-5*M&&ps>=pe)opts.push([ps,`I started at ${hm(ps)}, as planned`]);
- [15,30,60,120].forEach(m=>{const x=n-m*M;if(x>pe)opts.push([x,`${m<60?m+' minutes':m/60+(m===60?' hour':' hours')} ago (${hm(x)})`])});
- let sel=PL.length===1?PL[0].id:'';
+function tkStartAsk(t,o){const n=Date.now(),A=all(),pe=A.length?A[A.length-1].e:0,ps=o?o.S:0,PL=tkLocOn()?(st.places||[]):[];
+ /* one start time, picked roughly with a chip and then put right to the minute with the arrows or the time box */
+ const n1=Math.floor(n/M)*M,q=[[n1,'Now']];if(o&&ps<n-5*M&&ps>=pe)q.push([ps,'As planned, '+hm(ps)]);
+ [15,30,60,120].forEach(m=>{const v=n1-m*M;if(v>pe)q.push([v,m<60?m+' min ago':m/60+'h ago'])});
+ let sel=PL.length===1?PL[0].id:'',x=n1;
  const plc=()=>PL.length?`<div class="fsub" style="margin-top:10px">Where did you start? <span class="note">(so it can work out how far you have driven)</span></div><div class="fchips fsm" id="tkpl">${PL.map(p=>`<button type="button" class="fchip${sel===p.id?' on':''}" data-k="p_${p.id}">📍 ${esc(p.n)}</button>`).join('')}<button type="button" class="fchip${sel==='h'?' on':''}" data-k="p_h">Right here</button></div>`:'';
- mo(`<h3>When Did You Start?</h3><p>${o?`You had <b>${esc(jobC(o.j).n)}</b> planned from <b>${o.s.slice(0,5)}</b>. `:''}If your shift started before now, say when, and TachoGuard asks what you did since, so your hours and breaks count from the right time.</p><button class="tg big fpri" data-k="now">I am starting now (${hm(n)})</button>${opts.map(([x,l],i)=>`<button class="tg big" data-k="o${i}">${l}</button>`).join('')}<div class="tr" style="margin-top:12px"><label>Or I started at<input type="time" id="tkst"></label><button class="tg" data-k="at">Use time</button></div>${plc()}<div class="note bad" id="tkerr"></div>${tkLocOn()&&!tkNear(tkLocAt(Date.now()))?`<button class="tg" data-k="sp" style="margin-top:8px">⭐ Save where I am as a place</button>`:''}<button class="tg big" data-k="no">Cancel</button>`);
+ const lab=()=>n-x<5*M?`I am starting now (${hm(n)})`:`Start from ${hm(x)}`;
+ const draw=er=>{mo(`<h3>When Did You Start?</h3><p>${o?`You had <b>${esc(jobC(o.j).n)}</b> planned from <b>${o.s.slice(0,5)}</b>. `:''}Started before now? Set the time, and TachoGuard asks what you did since.</p><div class="fchips fsm tsq">${q.map(([v,l],i)=>`<button type="button" class="fchip${v===x?' on':''}" data-k="q${i}">${l}</button>`).join('')}</div><div class="tsa fst" role="group" aria-label="Started at"><button type="button" data-k="m5" aria-label="5 minutes earlier">−5</button><button type="button" data-k="m1" aria-label="1 minute earlier">−1</button><input type="time" id="tkst" value="${hm(x)}" aria-label="I started at"><button type="button" data-k="p1" aria-label="1 minute later">+1</button><button type="button" data-k="p5" aria-label="5 minutes later">+5</button></div>${plc()}<div class="note bad" id="tkerr">${er||''}</div>${tkLocOn()&&!tkNear(tkLocAt(Date.now()))?`<button class="tg" data-k="sp" style="margin-top:8px">⭐ Save where I am as a place</button>`:''}<button class="tg big fpri" data-k="ok" id="tkok">${lab()}</button><button class="tg big" data-k="no">Cancel</button>`);
+  $('tkst').onchange=e=>{const v=e.target.value;if(!v)return;x=Math.min(n1,prevT(v,n));draw()};set()};
+ const mv=d=>{x=Math.max(Math.min(n1,x+d*M),Math.ceil(pe/M)*M);draw()};
  const ask=(x,geo)=>acctAsk({from:x,to:n,def:'w',geo,title:'Since '+hm(x),lead:`You started at <b>${hm(x)}</b> and are starting ${tkLow(t==='x'?'d':t)} now.`,ok:'Save and start my shift',back:()=>tkStartAsk(t,o),
    done:E=>{begin(t,1);tkPut(E,x,n);st.active=n;st.act=t;save();render();tkMark()}});
  const go=x=>{if(n-x<5*M){begin(t,1);return}
@@ -185,10 +194,12 @@ function tkStartAsk(t,o){const n=Date.now(),A=all(),pe=A.length?A[A.length-1].e:
   const pl=PL.find(p=>p.id===sel),then=c=>{if(!c){ask(x,null);return}const a=pl||tkLocAt(x);ask(x,tkGeo(a,c,pl?pl.n:a?'where you were at '+hm(a.t):'',true))};
   if(!pl&&!tkLocAt(x)){ask(x,null);return}
   tkWait('Checking where you are, to see how far you have come…',tkPos(0),then)};
- mcb={no:undo,now:()=>begin(t,1),sp:()=>tkPlaceAdd(()=>tkStartAsk(t,o)),at:()=>{const v=$('tkst').value;if(!v){$('tkerr').textContent='Enter the time you started.';return}const x=prevT(v,n);
-  if(x<pe){$('tkerr').textContent='That is before your last activity ended ('+hm(pe)+'). Pick a later time.';return}if(n-x>16*H){$('tkerr').textContent='That is more than 16 hours ago. Check the time.';return}go(x)}};
- opts.forEach(([x],i)=>mcb['o'+i]=()=>go(x));
- PL.concat([{id:'h'}]).forEach(p=>mcb['p_'+p.id]=()=>{sel=sel===p.id?'':p.id;$('tkpl').querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k==='p_'+sel))})}
+ const set=()=>{mcb={no:undo,sp:()=>tkPlaceAdd(()=>tkStartAsk(t,o)),m5:()=>mv(-5),m1:()=>mv(-1),p1:()=>mv(1),p5:()=>mv(5),
+  ok:()=>{const v=$('tkst').value;if(v){const y=prevT(v,n);if(y<=n)x=Math.min(n1,y)}if(n-x<5*M){begin(t,1);return}
+   if(x<pe){draw('That is before your last activity ended ('+hm(pe)+'). Pick a later time.');return}if(n-x>16*H){draw('That is more than 16 hours ago. Check the time.');return}go(x)}};
+  q.forEach(([v],i)=>mcb['q'+i]=()=>{x=v;draw()});
+  PL.concat([{id:'h'}]).forEach(p=>mcb['p_'+p.id]=()=>{sel=sel===p.id?'':p.id;$('tkpl').querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k==='p_'+sel))})};
+ draw()}
 
 /* Back in the app after a while, in the middle of a shift: was it all what the app has been counting? With location on, it
    also says how far you have moved since you last had the app open. */
@@ -365,7 +376,9 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   /* rough amounts (minutes, null = not sure), POA yes/no, total break and how it was taken, vehicle swaps, reloads and what a reload was */
   pa:tc&&run&&mmOn(),tD:null,tW:null,tP:null,tB:null,bl:[],bh:'one',nv:0,nl:0,lh:'w',tt:false,gq:null,
   /* runs of drops, with what came between them (v a vehicle swap, l a reload), and how long one vehicle check takes */
-  runs:[{n:Q?0:2}],sep:[],chk:st.vchk||15};
+  runs:[{n:Q?0:2}],sep:[],chk:st.vchk||15,
+  /* breaks with times (page 1): bt the times as HH:MM, bx 1 when you said the time is exact; pdr the planned driving in hours */
+  bt:[],bx:[],pdr:pre&&pre.dr||0};
  if(Q)R.br=true;
  /* the counts follow the runs */
  const syncR=()=>{R.nd=R.runs.reduce((q,r)=>q+r.n,0);R.nv=R.sep.filter(k=>k==='v').length;R.nl=R.sep.filter(k=>k==='l').length};
@@ -402,13 +415,18 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   if(!SK.length&&!R.dr&&!R.mm){L.push({k:'s',m:Math.max(0,val.W),w:Math.max(0,val.P)});L.push({k:'d',m:0,as});L.push({k:'e',m:0,w:0})}
   else{/* work: the fixed parts first, scaled down if there is not enough, then the drops share what is left */
    /* a vehicle check before each vehicle is used and after it: the start has the first one and loading, a swap has the after check on one and the before check on the next, the end has the last after check */const ck=R.chk||15,fx={s:ck+15,e:ck,v:2*ck,l:R.lh==='u'||R.lh==='w'?30:0},F=fx.s+fx.e+SK.reduce((q,k)=>q+(k==='v'?fx.v:k==='l'?fx.l:0),0),sc=F>0?Math.min(1,val.W/F):0,wx=nd?Math.max(0,val.W-F*sc)/nd:0;
+   /* evenly: the start, each drop and the end get the same share of the other work, the start and end at least their checks
+      (a swap or reload keeps its own checks). Only when there is not enough for the checks are they scaled down instead. */
+   const wf=(mins,tot)=>{const n=mins.length,srt=mins.slice().sort((a,b)=>b-a);let fixed=0,L=tot/n;for(let k=0;k<n;k++){L=(tot-fixed)/(n-k);if(srt[k]<=L)break;fixed+=srt[k]}return mins.map(m=>Math.max(m,L))};
+   const Fv=SK.reduce((q,k)=>q+(k==='v'?fx.v:k==='l'?fx.l:0),0),share=sc>=1?wf([fx.s].concat(SK.filter(k=>k==='x').map(()=>0),[fx.e]),Math.max(0,val.W-Fv)):null;let xi=0;
    const pl=R.lh==='p'?30:0,PF=SK.filter(k=>k==='l').length*pl,psc=PF>0?Math.min(1,val.P/PF):0,px=nd?Math.max(0,val.P-PF*psc)/nd:0;
    const nl=SK.filter(k=>k==='l').length,dvT=R.lh==='d'?nl*30:0,N=SK.length+1,dv=Math.max(0,val.D-dvT)/N;
-   L.push({k:'s',m:r5(fx.s*sc),w:!nd&&!PF?r5(val.P):0});
-   SK.forEach(k=>{L.push({k:'d',m:r5(dv),as});const s0={k,m:r5(k==='x'?wx:k==='v'?fx.v*sc:fx.l*sc),w:r5(k==='x'?px:k==='l'?pl*psc:0)};/* at a reload you can be on a break or driving (a shunt, say) instead */if(k==='l'&&R.lh==='r')s0.rb=30;if(k==='l'&&R.lh==='d')s0.dv=30;L.push(s0)});
-   L.push({k:'d',m:r5(dv),as});L.push({k:'e',m:r5(fx.e*sc),w:0});
-   /* no drops: the work past the checks goes at the start and the end, not into the driving */if(!nd){const ex=Math.max(0,val.W-F*sc);L[0].m+=r5(ex/2);L[L.length-1].m+=r5(ex-r5(ex/2))}
-   /* what the rounding left goes on the drive back (or the start), so it adds up */const lf=Math.round(T()-bt-L.reduce((q,x)=>q+x.m+(x.w||0)+(x.rb||0)+(x.dv||0),0));if(lf){const g=L[L.length-2];if(g.m+lf>=0)g.m+=lf;else L[0].m=Math.max(0,L[0].m+lf)}}
+   L.push({k:'s',m:r5(share?share[0]:fx.s*sc),w:!nd&&!PF?r5(val.P):0});
+   SK.forEach(k=>{L.push({k:'d',m:r5(dv),as});const s0={k,m:r5(k==='x'?(share?share[++xi]:wx):k==='v'?fx.v*sc:fx.l*sc),w:r5(k==='x'?px:k==='l'?pl*psc:0)};/* at a reload you can be on a break or driving (a shunt, say) instead */if(k==='l'&&R.lh==='r')s0.rb=30;if(k==='l'&&R.lh==='d')s0.dv=30;L.push(s0)});
+   L.push({k:'d',m:r5(dv),as});L.push({k:'e',m:r5(share?share[share.length-1]:fx.e*sc),w:0});
+   /* no drops: the work past the checks goes at the start and the end, not into the driving */if(!nd&&!share){const ex=Math.max(0,val.W-F*sc);L[0].m+=r5(ex/2);L[L.length-1].m+=r5(ex-r5(ex/2))}
+   /* what the rounding left goes on other work (the end of the day, or the start), so it adds up and the driving stays as you set it;
+      with no other work, on the drive back */const lf=Math.round(T()-bt-L.reduce((q,x)=>q+x.m+(x.w||0)+(x.rb||0)+(x.dv||0),0));if(lf){const g=on.W||!(R.dr||R.mm)?L[L.length-1]:L[L.length-2];if(g.m+lf>=0)g.m+=lf;else L[0].m=Math.max(0,L[0].m+lf)}}
   R.L=L;R.P={};R.B=B;fitB()};
  /* what is already logged in that time, as parts of the day: a break always ends a part, so the log comes back as it was */
  const fromLog=()=>{/* the entries as saved (all() shows a co-driver's first 45 minutes as a break), and what is running now */const S0=st.sessions.concat(actOn?[{s:st.active,e:Date.now(),t:st.act,cd:st.act==='p'&&st.pcd?1:0,mm:mmOn()?1:0}]:[]),A=S0.filter(x=>x.e>from&&x.s<to).map(x=>Object.assign({},x,{s:Math.max(x.s,from),e:Math.min(x.e,to)})).sort((x,y)=>x.s-y.s),W=A.filter(x=>x.t!=='r');
@@ -431,7 +449,7 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
  /* The breaks go where the rules need them, not only between parts: walking through the day, where a part would take you past
     4h 30m of driving or 6 hours of work in a row, it is split at that point (a break part way through a drive, at services, say)
     and the next break goes there. So the day built for you never breaks a rule by itself; breaks you move stay where you put them. */
- const fitB=()=>{const L=R.L,B=R.B||[];if(!L||!B.length)return;R.P={};
+ const fitB=()=>{const L=R.L,B=R.B||[];if(!L||!B.length)return;R.P={};const BT=R.btUse&&R.bt&&R.bt.length===B.length?R.bt:null;
   /* pieces of a part cut by an earlier fit join up again first */
   for(let i=L.length-1;i>0;i--)if(L[i].sp&&L[i-1].k===L[i].k&&L[i-1].as===L[i].as){const a=L[i-1],b=L[i];a.m+=b.m;a.w=(a.w||0)+(b.w||0);a.rb=(a.rb||0)+(b.rb||0);a.dv=(a.dv||0)+(b.dv||0);L.splice(i,1)}
   const drv=x=>x.k==='d'?(x.as==='d'?x.m:0):(x.dv||0),wkm=x=>x.k==='d'?(x.as==='d'||x.as==='x'||x.as==='w'?x.m:0):x.m+(x.dv||0);
@@ -450,6 +468,8 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   for(let k=0;k<B.length;k++){const b=B[k],rem=B.length-k,tw=late('wk',Wl+360),td=late('dr',Dr+270),rs=b>=45||(b>=30&&half);let t,lo=tl+5;
    /* a reload break before the point the rules need one: it counts, then look again from after it */
    const xb=X.find(e=>!e.u&&e.p>=tl-1e-6&&e.p<Math.min(tw,td));if(xb){xb.u=1;rst(xb.b,xb.p);tl=xb.e;Wl=F('wk',xb.e);k--;continue}
+   /* a break you gave a time for (page 1) goes at that time */
+   if(BT&&BT[k]){let pb=0;for(let j=0;j<k;j++)pb+=B[j];t=Math.max(tl,Math.min(END,Math.round((atOf(BT[k])-from)/M)-pb));Tm.push(t);rst(b,t);tl=t;Wl=F('wk',t);continue}
    if(rs)t=Math.min(tw,td);
    else if(b<30&&!half&&(B[k+1]||0)>=30&&F('dr',END)>Dr){/* the first part of a split: early enough that the 30 can still come before 4h 30m of driving and 6 hours of work after it */
     const t2=Math.min(td,late('wk',Wl+720));lo=Math.max(lo,early('wk',F('wk',t2)-360),early('dr',Dr+5));t=t2>=END-1?tl+(END-tl)/(rem+1):Math.min(tw,(tl+t2)/2);t=Math.max(t,lo)}
@@ -498,11 +518,11 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   if(R.live&&R.fin){const n=Date.now();tkPut(E,from,n);if(st.act==='d'&&typeof gpsOff==='function')gpsOff();st.active=null;st.act=null;st.ad=0;st.as=st.ae=null;st.se=endAt}
   /* still working: what you are doing now carries on from where the answers end */
   else if(R.live){tkPut(E,from,to);st.active=to}
-  else{/* a finish moved earlier (or a start moved later) leaves nothing of the old times behind */const c0=Math.min(from,R.c0),c1=Math.max(to,R.c1);tkPut(E,c0,c1);/* the latest shift, nothing after it: it ended at this finish (also when the finish moved earlier) */if(!st.active&&!st.sessions.some(x=>(x.t||'d')!=='r'&&x.s>=c1))st.se=endAt}
+  else{/* a finish moved earlier (or a start moved later) leaves nothing of the old times behind */let c0=Math.min(from,R.c0),c1=Math.max(to,R.c1);/* the logged shift the times came from, when it is still the same day's shift */if(R.o1&&R.o0<to&&R.o1>from){c0=Math.min(c0,R.o0);c1=Math.max(c1,R.o1)}tkPut(E,c0,c1);/* the latest shift, nothing after it: it ended at this finish (also when the finish moved earlier) */if(!st.active&&!st.sessions.some(x=>(x.t||'d')!=='r'&&x.s>=c1))st.se=endAt}
   if(pre&&pre.oid)st.pls=Object.assign({},st.pls,{[pre.oid]:'done'});
   st.sessions.sort((a,b)=>a.s-b.s);if(typeof fixOv==='function')fixOv();save();moX();render();/* the Plan and the day page show it straight away */try{if(typeof plRender==='function')plRender();if(typeof dayPage==='function'&&typeof dayView!=='undefined'&&dayView!=null)dayPage()}catch(e){}usnap=sv;snap=sv;
   flash=(R.live&&R.fin?`Shift filled in and ended: ${hm(from)} to ${hm(to)}. Daily rest is counting from ${hm(to)}.`:R.live?`Your day so far is filled in, ${hm(from)} to now. ${TKN[st.act]||NM[st.act]} carries on from now: if you are doing something else, tap it below.`:`Shift filled in: ${hm(from)} to ${hm(to)}. To change it, open it again with Fill in my day.`)+' <button class="tg" data-ua="1" style="margin-left:6px">Undo</button>';
-  setTimeout(()=>{if(usnap===sv){flash='';live()}},14000);live();if(!R.live&&typeof tkRunCheck==='function')tkRunCheck()};
+  setTimeout(()=>{if(usnap===sv){flash='';live()}},14000);live();if(!R.live&&typeof tkRunCheck==='function')tkRunCheck();/* the start of a shift carries on after this */if(opt&&opt.done)setTimeout(opt.done,30)};
  /* what you did, as toggles in one row */
  const tgl=()=>`<div class="fchips dwtg">${[tc&&['dr','🚛','Driving'],['wk','⚒','Other work'],['br','🛏','Breaks'],['pa','◪','POA'],tc&&['mm','👥','Two drivers']].filter(Boolean).map(([k,ic,t])=>`<button type="button" class="fchip${R[k]?' on':''}" data-dw="y:${k}:${R[k]?0:1}" aria-pressed="${!!R[k]}">${R[k]?'✓':ic} ${t}</button>`).join('')}</div>`;
  const yn=(k,q,v)=>`<div class="dwq"><span>${q}</span><span class="fchips fsm"><button type="button" class="fchip${v?' on':''}" data-dw="y:${k}:1">Yes</button><button type="button" class="fchip${v?'':' on'}" data-dw="y:${k}:0">No</button></span></div>`;
@@ -562,20 +582,97 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   ${R.gq?gapBox():''}
   <div class="note bad" id="dwerr"></div><button class="tg big fpri" data-k="ok">Save what I have done</button><button class="tg big" data-k="rv">Check it part by part</button><button class="tg big" data-k="no">Cancel</button>`;
  const cnt2=()=>`<div class="dwq"><span>📦 Drops or collections done</span><span class="dws"><button type="button" data-dw="rn:0:-1" aria-label="One fewer">−</button><b>${R.runs[0].n}</b><button type="button" data-dw="rn:0:1" aria-label="One more">+</button></span></div>`;
- const page1=()=>{const days=[0,1,2].map(k=>sod(td-k*864e5));
-  mo(Q?quickHtml():`<h3>${pre&&pre.oid?'What Did You Do?':'Fill In My Day'}</h3><p>${pre&&pre.oid?`<b>${esc(pre.name||'')}</b>, planned ${pre.ps||pre.s} to ${pre.pe||pre.e}. Set when you really started and finished, then go through your day drop by drop.`:'Set the times and tap what you did. It builds your day drop by drop, and you can change every part before saving.'}</p>
+
+ /* ===== The first page, the quick way =====
+    The times start from that day's own shift (planned or logged), else your last shift. Driving starts at 4h 30m, or your usual
+    when your recent shifts drove more (or what was planned), the breaks are what the rules need, and the rest is other work. You can
+    save from here; drop by drop is there to set each part. A day already logged shows what is logged until you change something. */
+ const ZL=()=>{const A=st.sessions.filter(x=>(x.t||'d')!=='r'&&x.e>x.s).sort((a,b)=>a.s-b.s),Z=[];A.forEach(x=>{const l=Z[Z.length-1];if(l&&x.s-l.e<9*H){l.e=Math.max(l.e,x.e);if(x.t==='d')l.d+=x.e-x.s}else Z.push({s:x.s,e:x.e,d:x.t==='d'?x.e-x.s:0})});return Z};
+ /* the times for a day: a shift logged that day first (q[3] is it), then the planned one, then your last shift */
+ const dayTimes=d=>{const Z=ZL(),zd=Z.find(z=>z.s>=d&&z.s<nxd(d));if(zd)return[hm(zd.s),hm(zd.e),null,zd];
+  try{if(typeof plOcc==='function'){const o=plOcc(d,nxd(d)).filter(o=>o.st!=='skip'&&o.S>=d&&o.S<nxd(d))[0];if(o)return[o.s.slice(0,5),o.e.slice(0,5),o]}}catch(e){}
+  const z=Z.filter(z=>z.s<d).pop()||Z[Z.length-1];return z?[hm(z.s),hm(z.e)]:[st.plS||'',''];};
+ /* the logged shift those times came from: saving replaces all of it, so a finish moved earlier leaves nothing behind */
+ const oSet=z=>{R.o0=z&&z.e-z.s<=21*H?z.s:0;R.o1=R.o0?z.e:0};
+ const dDef=()=>{if(R.pdr>0)return Math.round(R.pdr*60/15)*15;const Z=ZL().filter(z=>z.d>=H&&z.s<R.day).slice(-8),av=Z.length?Math.round(Z.reduce((q,z)=>q+z.d,0)/Z.length/M/15)*15:0;return Math.max(270,av)};
+ /* the times as a start and finish (null until both make sense) */
+ const rng=()=>{const n=Date.now();if(!R.sv)return null;let f,t;
+  if(R.live){f=nearT(R.sv,n);if(f==null)return null;if(f>=n)f-=864e5;if(R.fin){if(!R.ev)return null;t=plAt(sod(f),R.ev);if(t<=f)t=plAt(nxd(sod(f)),R.ev)}else t=n}
+  else{if(!R.ev)return null;f=plAt(R.day,R.sv);t=plAt(R.day,R.ev);if(t<=f)t=plAt(nxd(R.day),R.ev)}
+  return t-f>=30*M&&t-f<=21*H?[f,t]:null};
+ /* a break time (HH:MM) on the shift's own day, or the next day for a shift past midnight */
+ const atOf=v=>{const r=from?null:rng(),f=from||(r?r[0]:plAt(R.day,R.sv||'00:00'));let t=plAt(sod(f),v);if(t<f-60*M)t=plAt(nxd(sod(f)),v);return t};
+ /* what is logged in those times, as amounts and breaks (a shift still going only once it has driving in it or a few entries) */
+ const logAt=r=>{const S0=st.sessions.concat(actOn?[{s:st.active,e:Date.now(),t:st.act,cd:st.act==='p'&&st.pcd?1:0}]:[]),A=S0.filter(x=>x.e>r[0]&&x.s<r[1]).map(x=>Object.assign({},x,{s:Math.max(x.s,r[0]),e:Math.min(x.e,r[1])})).sort((a,b)=>a.s-b.s),W=A.filter(x=>x.t!=='r');
+  if(!W.length||(R.live&&!(W.some(x=>x.t==='d'||x.t==='x'||(x.t==='p'&&x.cd))||W.length>=4)))return null;
+  const o={D:0,W:0,P:0,B:[],E:[]};let c=null;W.forEach(x=>{if(c!==null&&x.s-c>=M){o.B.push({at:c,len:Math.round((x.s-c)/M)});o.E.push({s:c,e:x.s,t:'r'})}const m=(x.e-x.s)/M;if(x.t==='d'||x.t==='x'||(x.t==='p'&&x.cd))o.D+=m;else if(x.t==='p')o.P+=m;else o.W+=m;o.E.push(x);c=c===null?x.e:Math.max(c,x.e)});return o};
+ /* driving starts at its usual (with room left for the breaks and a little work); with no other work, driving is the rest */
+ const setDef=sp=>{R.tW=null;if(R.pa&&R.tP==null)R.tP=60;R.tB=R.bl.length?sumBl():null;if(!R.wk){R.tD=null;return}
+  if((R.dr||R.mm)&&!R.tDu){const bs=(R.br?(R.bl.length?R.bl:wantB()):[]).reduce((q,x)=>q+x,0),P=R.pa?(R.tP||0):0;R.tD=Math.max(0,Math.min(dDef(),Math.floor((sp-bs-P-Math.min(45,sp*.2))/15)*15))}};
+ /* how close each break came to the 4h 30m and 6 hour limits: minutes to spare when it started (below 0: passed) */
+ const limAt=E=>{const G=E.filter(x=>x.e>x.s).slice().sort((a,b)=>a.s-b.s),out=[];let d=0,rn=0,half=false,c=null;
+  const brk=(at,L)=>{const fd=d>0&&(L>=45||(half&&L>=30));out.push({at,md:fd?Math.round(270-d):null,mw:rn>0&&L>=15?Math.round(360-rn):null});if(L>=45||(half&&L>=30)){d=0;half=false}else if(L>=15&&d>0)half=true;if(L>=15)rn=0};
+  G.forEach(x=>{if(c!==null&&x.s-c>=M&&x.t!=='r')brk(c,(x.s-c)/M);if(x.t==='r'){brk(x.s,(x.e-x.s)/M)}else{const m=(x.e-x.s)/M;if(x.t==='d')d+=m;if(x.t!=='p')rn+=m}c=Math.max(c||0,x.e)});return out};
+ /* the day as it would be saved, with its totals */
+ const prev=()=>{const r=rng();if(!r)return null;from=r[0];to=r[1];const sp=T();
+  const lg=!R.tt?logAt(r):null;
+  if(lg)return{sp,E:lg.E,D:Math.round(lg.D),W:Math.round(lg.W),P:Math.round(lg.P),B:lg.B.map(b=>({len:b.len,at:b.at,ex:1})),log:1};
+  setDef(sp);const bt=R.br&&R.bl.length>0;R.Bdef=!splitB();R.B=splitB()||wantB();R.btUse=bt;
+  const Bt=R.B.reduce((q,x)=>q+x,0),P=R.pa?(R.tP||0):0,D0=R.dr||R.mm?R.tD:0;
+  if(D0!=null&&D0+P+Bt>sp+0.5)return{sp,E:[],D:D0,P,W:0,B:bt?R.bl.map((l,k)=>({len:l,at:atOf(R.bt[k]),ex:!!R.bx[k]})):[],over:Math.round(D0+P+Bt-sp),Bt};
+  mkLegs();const E=build()||[];
+  const tot=f=>Math.round(E.filter(f).reduce((q,x)=>q+(x.e-x.s),0)/M);
+  const BB=E.filter(x=>x.t==='r').map(x=>({len:Math.round((x.e-x.s)/M),at:x.s,auto:1}));
+  const B=bt?R.bl.map((l,k)=>({len:l,at:atOf(R.bt[k]),ex:!!R.bx[k]})):BB;
+  /* a rough time close to a limit: ask for the exact time */
+  if(bt){const LA=limAt(E);B.forEach(b=>{if(b.ex)return;const q=LA.reduce((m,x)=>!m||Math.abs(x.at-b.at)<Math.abs(m.at-b.at)?x:m,null);if(!q||Math.abs(q.at-b.at)>20*M)return;
+   const c=[q.md!=null?[q.md,'4h 30m of driving']:null,q.mw!=null?[q.mw,'6 hours of work in a row']:null].filter(Boolean).sort((a,b)=>a[0]-b[0])[0];
+   if(c&&c[0]<30)b.near={m:c[0],what:c[1],at:b.at+c[0]*M}})}
+  return{sp,E,D:tot(x=>x.t==='d'||x.t==='x'||(x.t==='p'&&x.cd)),P:tot(x=>x.t==='p'&&!x.cd),W:tot(x=>x.t==='w'),B,Bt}};
+ /* the first change on a logged day starts from what is logged (and its breaks at their times) */
+ const seed=()=>{if(R.tt)return;const V=prev();R.tt=true;if(V&&V.log){if(R.dr||R.mm){R.tD=V.D;R.tDu=true}if(V.P>0){R.pa=true;R.tP=V.P}R.bl=V.B.map(b=>b.len);R.bt=V.B.map(b=>hm(b.at));R.bx=V.B.map(()=>1);if(R.bl.length)R.br=true;R.tB=R.bl.length?sumBl():null}};
+ /* the breaks become your own list, at the times they are shown at, so one can be added or changed */
+ const seedB=()=>{seed();if(R.bl.length)return;const V=prev();if(V&&R.br)V.B.forEach(b=>{R.bl.push(b.len);R.bt.push(hm(b.at));R.bx.push(1)});R.tB=R.bl.length?sumBl():null};
+ const sortB=()=>{const L=R.bl.map((l,k)=>[l,R.bt[k],R.bx[k]]).sort((a,b)=>atOf(a[1])-atOf(b[1]));R.bl=L.map(x=>x[0]);R.bt=L.map(x=>x[1]);R.bx=L.map(x=>x[2]);R.tB=R.bl.length?sumBl():null};
+ const setDay=d=>{R.day=d;if(!(pre&&pre.s)){const q=dayTimes(d);if(q[0]){R.sv=q[0];R.ev=q[1]||addHm(q[0],12*60);R.evA=!q[1]}R.pdr=q[2]?q[2].dr||0:0;oSet(q[3])}R.tt=false;R.tDu=false;R.bl=[];R.bt=[];R.bx=[];R.gq=null};
+ /* a time in 15 minute steps: − and + either side of a list to pick from */
+ const st1=(k,v,max,lab)=>{const o=[];for(let m=0;m<=Math.max(max,v);m+=15)o.push(m);if(v%15)o.push(v);o.sort((a,b)=>a-b);
+  return `<span class="fst dwst"><button type="button" data-dw="${k}:-15" aria-label="15 minutes less ${lab}">−</button><select data-dwc="${k}" aria-label="${lab}">${o.map(m=>`<option value="${m}"${m===v?' selected':''}>${m?tkF(m):'None'}</option>`).join('')}</select><button type="button" data-dw="${k}:15" aria-label="15 minutes more ${lab}">+</button></span>`};
+ const BLN=[5,10,15,20,25,30,35,40,45,50,60,75,90,120];
+ const p1day=V=>{if(!V)return `<p class="note" style="margin-top:10px">Set when it started and finished.</p>`;
+  const ex=V.log||R.bl.length>0,maxD=Math.max(V.D||0,Math.floor((V.sp-(V.Bt||0)-(V.P||0))/15)*15),maxP=Math.max(V.P||0,Math.floor((V.sp-(V.Bt||0)-(V.D||0))/15)*15);
+  const seg=[];{let c=from;V.E.slice().sort((a,b)=>a.s-b.s).forEach(x=>{if(x.s>c+M/2)seg.push({s:c,e:x.s,t:'r'});seg.push(x);c=Math.max(c,x.e)});if(V.E.length&&to>c+M/2)seg.push({s:c,e:to,t:'r'})}
+  const RR=V.E.length?tkRules(V.E):null,bad=RR?RR.N.filter(q=>q&&q.k==='bad').map(q=>q.t).concat(RR.sum.filter(q=>q.k==='bad').map(q=>q.t)):[],inf=RR?RR.sum.filter(q=>q.k==='info').map(q=>q.t):[];V.bad=bad.length>0;
+  const brow=(b,k)=>ex?`<div class="dwbk"><select data-dwc="bl:${k}" aria-label="Break ${k+1}, how long">${BLN.concat(BLN.includes(b.len)?[]:[b.len]).sort((a,c)=>a-c).map(m=>`<option value="${m}"${m===b.len?' selected':''}>${m} min</option>`).join('')}</select><span class="dwbat">at</span><input type="time" data-dwc="bt:${k}" value="${hm(b.at)}" aria-label="Break ${k+1} started at"><span class="dwbe${b.ex?' ok':''}">${b.ex?'exact':'≈ rough'}</span><button type="button" data-dw="bd:${k}" aria-label="Remove break ${k+1}">✕</button></div>`
+    +(b.near?`<div class="dwbn${b.near.m<0?' bad':''}" role="status">${b.near.m<0?`⚠ With the driving shared out evenly, you pass ${b.near.what} at about <b>${hm(b.near.at)}</b>, ${-b.near.m} min before this break. If it really started by then, it is fine.`:`⏱ Close to a limit: with the driving shared out evenly, you reach ${b.near.what} at about <b>${hm(b.near.at)}</b>, only ${b.near.m} min after this break starts.`} If this time is rough, check your tacho for the exact time. <button type="button" class="fchip" data-dw="bx1:${k}">✓ This time is exact</button></div>`:'')
+   :`<div class="dwbk ro"><span>${b.len} min</span><span>about ${hm(b.at)}–${hm(b.at+b.len*M)}</span></div>`;
+  return `<div class="dwy"><div class="dwyh"><b>Your day</b><span>${tkF(V.sp)}, ${hm(from)} to ${R.live&&!R.fin?'now':hm(to)}</span></div>
+  ${V.log?'<div class="note dwyl">From your log. Change anything and the day is built again from these amounts.</div>':''}
+  ${R.dr||R.mm||V.log&&V.D?`<div class="frow dwyr"><span class="frl">${R.dr||!R.mm?'🚛 Driving':'👥 On the road'}${!R.wk&&!V.log?'<small>the rest</small>':''}</span>${R.wk||V.log?st1('dv',V.D||0,maxD,'Driving'):`<b class="dwyv">${tkF(V.D||0)}</b>`}</div>`:''}
+  ${R.pa||V.log&&V.P?`<div class="frow dwyr"><span class="frl">◪ ${R.mm?'Passenger (POA)':'POA'}</span>${st1('pv',V.P||0,maxP,'POA')}</div>`:''}
+  ${R.wk||V.log&&V.W?`<div class="frow dwyr"><span class="frl">⚒ Other work<small>${V.log?'':'the rest'}</small></span><b class="dwyv">${tkF(V.W||0)}</b></div>`:''}
+  ${R.br||V.log&&V.B.length?`<div class="dwyb"><div class="frow dwyr"><span class="frl">🛏 Breaks${ex?'':'<small>where the rules need them</small>'}</span><b class="dwyv">${V.B.length?tkF(V.B.reduce((q,b)=>q+b.len,0)):'None'}</b></div>${V.B.map(brow).join('')}<button type="button" class="fchip dwadd" data-dw="bn">+ Add a break${ex?'':', with a time'}</button></div>`:''}
+  ${!V.log&&(R.dr||R.mm||R.nd||R.runs.length>1)?(R.runs.length>1?R.runs.map((r,i)=>(i?`<div class="dwsep"><span>${R.sep[i-1]==='v'?'🔄 Then a vehicle swap':'📥 Then a reload'}</span><span class="dwmv"><button type="button" data-dw="rx:${i-1}" aria-label="Remove this ${R.sep[i-1]==='v'?'vehicle swap':'reload'}">✕</button></span></div>`:'')+`<div class="frow dwyr"><span class="frl">📦 Drops${i?' after it':''}</span><span class="fst"><button type="button" data-dw="rn:${i}:-1" aria-label="One fewer drop">−</button><b class="dwyn">${r.n}</b><button type="button" data-dw="rn:${i}:1" aria-label="One more drop">+</button></span></div>`).join('')
+   :`<div class="frow dwyr"><span class="frl">📦 Drops</span><span class="fst"><button type="button" data-dw="rl:-1" aria-label="One fewer drop">−</button><b class="dwyn">${R.nd}</b><button type="button" data-dw="rl:1" aria-label="One more drop">+</button></span></div>`)
+   +(R.runs.length<6?`<div class="fchips fsm dwra"><button type="button" class="fchip" data-dw="ra:l">+ Reload</button><button type="button" class="fchip" data-dw="ra:v">+ Vehicle swap</button></div>`:''):''}
+  ${V.over?`<div class="note bad" role="alert" style="margin-top:8px">That is ${tkF(V.over)} more than ${hm(from)} to ${R.live&&!R.fin?'now':hm(to)}. Take some off, or move the finish.</div>`:`<div class="tkb dwbar" aria-hidden="true">${seg.map(x=>`<i class="k-${x.t}" style="flex:${Math.max(1,Math.round((x.e-x.s)/M))} 0 0"></i>`).join('')}</div><div class="tkt"><span>${hm(from)}</span><span>${R.live&&!R.fin?'now':hm(to)}</span></div>
+  ${bad.length?`<div class="dwrl bad" role="alert">${bad.map(t=>`<div>${t}</div>`).join('')}</div>`:`<div class="dwrl ok">✓ No rules broken</div>`}${inf.map(t=>`<div class="note">${t}</div>`).join('')}`}
+  </div>`};
+ const page1=()=>{/* the first time: the times from that day's own shift, else your last one */if(!R.pf0){R.pf0=1;if(!Q&&!R.live&&!(pre&&pre.s)){const q=dayTimes(R.day);if(q[0]){R.sv=q[0];R.ev=q[1]||addHm(q[0],12*60);R.evA=!q[1]}if(q[2]&&!R.pdr)R.pdr=q[2].dr||0;oSet(q[3])}if(pre&&pre.o1){R.o0=pre.o0;R.o1=pre.o1}}
+  const days=[0,1,2].map(k=>sod(td-k*864e5)),V=Q?null:prev();
+  mo(Q?quickHtml():`<h3>${pre&&pre.title||(pre&&pre.oid?'What Did You Do?':'Fill In My Day')}</h3><p>${pre&&pre.lead?pre.lead:pre&&pre.oid?`<b>${esc(pre.name||'')}</b>, planned ${pre.ps||pre.s} to ${pre.pe||pre.e}. Set when you really started and finished.`:'Set the times and what you did, roughly. Driving starts at your usual, the breaks go where the rules need them, and the rest is other work.'}</p>
   ${run?`<div class="fchips"><button type="button" class="fchip${R.live?' on':''}" data-dw="l:1">This shift (still going)</button><button type="button" class="fchip${R.live?'':' on'}" data-dw="l:0">An earlier shift</button></div>`:''}
   ${R.live?`<div style="margin-top:10px">${time1('dws',R.sv,'Your shift started at')}</div><div class="fsub">Have you finished?</div><div class="fchips"><button type="button" class="fchip${R.fin?' on':''}" data-dw="f:1">Yes, I finished at…</button><button type="button" class="fchip${R.fin?'':' on'}" data-dw="f:0">No, still working</button></div>${R.fin?`<div style="margin-top:8px">${time1('dwe',R.ev,'You finished at')}</div>${fq()}<p class="note">Your shift ends at that time and your daily rest counts from then. Anything logged after it is replaced.</p>`:`<p class="note">It fills in up to now (${hm(n0)}). What you are doing now carries on afterwards.</p>`}`
-   :`${pre&&pre.oid?`<p><b>${new Date(R.day).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</b></p>`:`<div style="margin-top:8px">${dayGrid(days,R.day,d=>`data-dw="d:${d}"`,'dwd')}</div>`}<div style="margin-top:10px">${timePair('dws',R.sv,'dwe',R.ev)}</div>${fq()}`}
-  <div class="fsub" style="margin-top:12px">What did you do? <span class="note">Tap all that apply</span></div>${tgl()}
-  ${p1more()}
-  <p class="note">${R.tt?'These amounts build the day, and replace what is logged in that time.':'Already logged something in that time? The next page starts from it.'}</p>
+   :`${pre&&(pre.oid||pre.fix)?`<p><b>${new Date(R.day).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</b></p>`:`<div style="margin-top:8px">${dayGrid(days,R.day,d=>`data-dw="d:${d}"`,'dwd')}</div>`}<div style="margin-top:10px">${timePair('dws',R.sv,'dwe',R.ev)}</div>${fq()}`}
+  <div class="fsub" style="margin-top:12px">What did you do?</div>${tgl()}
+  ${p1day(V)}
   ${R.gq?gapBox():''}
-  <div class="note bad" id="dwerr"></div><button class="tg big fpri" data-k="ok">Next</button>${pre&&pre.back?'<button class="tg big" data-k="bk">← Back</button>':''}<button class="tg big" data-k="no">Cancel</button>`);
+  <div class="note bad" id="dwerr"></div><button class="tg big fpri" data-k="ok"${V&&V.over?' disabled':''}>${V&&(V.bad||V.log&&!R.tt)?'Save as it is':'Save'}</button>${pre&&pre.back?'<button class="tg big" data-k="bk">← Back</button>':''}<button class="tg big" data-k="no">Cancel</button><button type="button" class="flink" data-k="dd">Set each drive and drop ›</button>`);
   const keep=()=>{const a=$('dws'),b=$('dwe');if(a)R.sv=a.value;if(b&&b.value!==R.ev){R.ev=b.value;R.evA=false}
-   /* a finish nobody has set yet follows the start, 12 hours on */if(R.sv&&(!R.ev||R.evA)&&!(R.live&&!R.fin)){R.ev=addHm(R.sv,12*60);R.evA=true}};if($('dwd'))$('dwd').onchange=e=>{keep();if(e.target.value){R.day=pdt(e.target.value);page1()}};
+   /* a finish nobody has set yet follows the start, 12 hours on */if(R.sv&&(!R.ev||R.evA)&&!(R.live&&!R.fin)){R.ev=addHm(R.sv,12*60);R.evA=true}};if($('dwd'))$('dwd').onchange=e=>{keep();if(e.target.value){setDay(pdt(e.target.value));page1()}};
   ['dws','dwe'].forEach(id=>{if($(id))$(id).onchange=()=>{keep();keepSc(page1)}});
-  mcb={no:moX,bk:pre&&pre.back,rv:()=>{R.rv=true;mcb.ok()},ok:()=>{keep();const er=m=>{$('dwerr').textContent=m},n=Date.now();if(Q)R.tt=true;if(!R.sv||((!R.live||R.fin)&&!R.ev)){er(R.live&&!R.fin?'Enter when your shift started.':'Enter when it started and finished.');return}
+  mcb={no:opt&&opt.cancel||moX,bk:pre&&pre.back,rv:()=>{R.rv=true;go()},dd:()=>{R.rv=true;go()},ok:()=>{if(!Q)R.rv=false;go()}};
+  const go=()=>{keep();const er=m=>{$('dwerr').textContent=m},n=Date.now();if(Q)R.tt=true;if(!R.sv||((!R.live||R.fin)&&!R.ev)){er(R.live&&!R.fin?'Enter when your shift started.':'Enter when it started and finished.');return}
    if(R.live){to=n;from=nearT(R.sv,n);if(from>=n)from-=864e5;if(n-from>21*H&&!R.fin){er('That is over 21 hours ago. Check the time.');return}
     if(R.fin){to=plAt(sod(from),R.ev);if(to<=from)to=plAt(nxd(sod(from)),R.ev);if(to>n){er('That is later than now. If you are still working, pick No, still working.');return}if(to-from>21*H){er('That is over 21 hours. Check the times.');return}}}
    else{from=plAt(R.day,R.sv);to=plAt(R.day,R.ev);if(to<=from)to=plAt(nxd(R.day),R.ev);if(to>n){er(run?'That finishes after now. If you are still on this shift, pick This shift (still going).':'That finishes after now. If you are still working, start your shift on the Today screen first.');return}if(to-from>21*H){er('That is over 21 hours. Check the times.');return}}
@@ -584,17 +681,25 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
    if(!R.live&&actOn&&to>st.active){R.live=true;R.fin=true;R.ov=1}
    /* every amount given (and some were): do they fill the shift? */
    const cats=[['tD',R.dr||R.mm],['tW',R.wk],['tP',R.pa],['tB',R.br]].filter(c=>c[1]);
-   if(R.tt&&cats.length&&cats.every(c=>R[c[0]]!==null)){const K=cats.reduce((q,c)=>q+R[c[0]],0),g=Math.round(T()-K);if(Math.abs(g)>=5){R.gq={g,K};page1();return}}R.gq=null;
-   /* the time to replace on saving: what you asked for here, widened by any change on the next page */R.c0=from;R.c1=to;const f0=from;R.log=!R.tt&&fromLog();if(!R.log){from=f0;if(!R.tt&&!R.dr&&!R.mm){R.runs=[{n:0}];R.sep=[];syncR()}R.Bdef=!splitB();R.B=splitB()||wantB();mkLegs()}if(Q&&!R.rv){const E=build();if(E){dwSave(E);return}}page2()}};
-  if(dwGo&&!R.go1){R.go1=true;R.focus=dwGo.at;dwGo=null;setTimeout(()=>{if(!$('mo').hidden)mcb.ok()},0)}
+   if(R.tt&&cats.length&&cats.every(c=>R[c[0]]!==null)){const K=cats.reduce((q,c)=>q+R[c[0]],0),g=Math.round(T()-K);if(Math.abs(g)>=5){R.gq={g,K,rv:R.rv};page1();return}}R.gq=null;
+   /* the time to replace on saving: what you asked for here, widened by any change on the next page */R.c0=from;R.c1=to;const f0=from;R.log=!R.tt&&fromLog();if(!R.log){from=f0;if(!R.tt&&!R.dr&&!R.mm){R.runs=[{n:0}];R.sep=[];syncR()}if(!Q)setDef(T());R.Bdef=!splitB();R.B=splitB()||wantB();R.btUse=!Q&&R.br&&R.bl.length>0;
+    if(!Q){const Bt=R.B.reduce((q,x)=>q+x,0),P=R.pa?R.tP||0:0,D=R.dr||R.mm?R.tD||0:0;if(D+P+Bt>T()+0.5){er('That adds up to more than the time from start to finish. Take some off, or move the finish.');return}}mkLegs()}
+   if(!R.rv){const E=build();if(E){/* saved knowing it breaks a rule: the check that asks about it afterwards does not ask again */const bad=!Q&&tkRules(E).probs>0;dwSave(E);if(bad)tkAck(from,to);return}}page2()};
+  /* Fix it: straight to each drive and drop, at the part that breaks the rule (never a save as it is) */if(dwGo&&!R.go1){R.go1=true;R.focus=dwGo.at;dwGo=null;setTimeout(()=>{if(!$('mo').hidden&&mcb.dd)mcb.dd()},0)}
   dwEv=e=>{const b=e.target.closest('[data-dw]');const[k,a,v,w]=b.dataset.dw.split(':');keep();
-   if(k==='l')R.live=a==='1';else if(k==='f')R.fin=a==='1';else if(k==='d')R.day=+a;else if(k==='y'){R[a]=v==='1';R.gq=null}
+   if(k==='dv'){seed();R.tD=Math.max(0,(R.tD||0)+ +a);R.tDu=true}else if(k==='pv'){seed();R.tP=Math.max(0,(R.tP||0)+ +a);if(!R.pa)R.pa=true}
+   else if(k==='bn'){/* one more break: your list at the times shown, then a new one in the longest stretch without a break (rough) */seedB();R.br=true;const V=prev(),E=V&&V.E||[];let g=null,c=from;E.slice().sort((x,y)=>x.s-y.s).concat([{s:to,e:to,t:'r'}]).forEach(x=>{if(x.t==='r'){if(!g||x.s-c>g.e-g.s)g={s:c,e:x.s};c=x.e}});
+    const tot=R.bl.reduce((q,x)=>q+x,0),len=tot===15?30:tot>=45?15:tot>=30?15:45,at=g?Math.round((g.s+(g.e-g.s)/2-len*M/2)/(5*M))*5*M:from+3*H;R.bl.push(len);R.bt.push(hm(at));R.bx.push(0);sortB()}
+   else if(k==='bd'){seedB();const i=+a;R.bl.splice(i,1);R.bt.splice(i,1);R.bx.splice(i,1);R.tB=R.bl.length?sumBl():null;if(!R.bl.length)R.br=false}
+   else if(k==='bx1'){R.bx[+a]=1}
+   else if(k==='rl'){seed();const r=R.runs[R.runs.length-1];r.n=Math.max(0,Math.min(20,r.n+ +a));syncR()}
+   else if(k==='l')R.live=a==='1';else if(k==='f')R.fin=a==='1';else if(k==='d')setDay(+a);else if(k==='y'){if(!Q)seed();R[a]=v==='1';if(a==='pa'&&R.pa&&R.tP==null)R.tP=60;R.gq=null}
    else if(k==='a'){/* the first tap starts from a usual amount; going below none goes back to not sure */R[a]=v==='x'?null:R[a]===null?(+v<0?null:+w):R[a]===0&&+v<0?null:Math.max(0,Math.min(20*60,R[a]+ +v));R.tt=true;R.gq=null}
    else if(k==='e'){R[a]=Math.max(0,Math.min(a==='nd'?20:4,R[a]+ +v));R.tt=true}
    else if(k==='el'){R.ev=addHm(R.sv,+a);R.evA=false}else if(k==='eo'){R.ev=addHm(pre.pe||pre.e,+a);R.evA=false}
-   else if(k==='rn'){const r=R.runs[+a];r.n=Math.max(R.runs.length>1?0:0,Math.min(20,r.n+ +v));syncR();R.tt=true}
-   else if(k==='ra'){/* a swap or reload is not a drop: the run after it starts empty, add its drops there */if(R.runs.length<6){R.sep.push(a);R.runs.push({n:0});syncR();R.tt=true}}
-   else if(k==='rx'){const i=+a;R.runs[i].n+=R.runs[i+1].n;R.runs.splice(i+1,1);R.sep.splice(i,1);syncR();R.tt=true}
+   else if(k==='rn'){if(!Q)seed();const r=R.runs[+a];r.n=Math.max(R.runs.length>1?0:0,Math.min(20,r.n+ +v));syncR();R.tt=true}
+   else if(k==='ra'){/* a swap or reload is not a drop: the run after it starts empty, add its drops there */if(!Q)seed();if(R.runs.length<6){R.sep.push(a);R.runs.push({n:0});syncR();R.tt=true}}
+   else if(k==='rx'){if(!Q)seed();const i=+a;R.runs[i].n+=R.runs[i+1].n;R.runs.splice(i+1,1);R.sep.splice(i,1);syncR();R.tt=true}
    else if(k==='rs'){R.sep[+a]=R.sep[+a]==='v'?'l':'v';syncR();R.tt=true}
    else if(k==='ck'){R.chk=+a;st.vchk=R.chk;R.tt=true}
    else if(k==='lh'){R.lh=a;R.tt=true}else if(k==='bl'){const bl=R.bl;if(a==='+')bl.push(+v);else if(a==='x')bl.splice(+v,1);else if(a==='m')bl[+v]=Math.max(5,Math.min(180,bl[+v]+ +w));else if(a==='p')R.bl=v.split('+').map(Number);R.tB=R.bl.length?sumBl():null;R.tt=true;R.gq=null}
@@ -602,8 +707,13 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
    else if(k==='b1'){R.tB=a==='n'?null:+a;R.tt=true;R.gq=null}else if(k==='bh'){R.bh=a;R.tt=true}
    else if(k==='g'&&R.gq){const g=R.gq.g;if(a==='F'){R.ev=hm(from+R.gq.K*M)}else if(a==='S'){const cs=[['tD',R.dr||R.mm],['tW',R.wk],['tP',R.pa],['tB',R.br]].filter(c=>c[1]&&R[c[0]]),K=cs.reduce((q,c)=>q+R[c[0]],0);let left=g;cs.forEach((c,i)=>{const add=i===cs.length-1?left:Math.round(g*R[c[0]]/K/5)*5;R[c[0]]+=add;left-=add})}
     else{if(a==='tP'&&!R.pa){R.pa=true;R.tP=0}if(a==='tB'&&!R.br){R.br=true;R.tB=0}R[a]=(R[a]||0)+g}
-    /* the breaks list follows the break total */if(R.br&&R.tB){if(!R.bl.length)R.bl=[R.tB];else{const d=R.tB-sumBl();if(d)R.bl[R.bl.length-1]=Math.max(5,R.bl[R.bl.length-1]+d)}R.tB=sumBl()}R.gq=null;page1();mcb.ok();return}
-   /* redraw where you are, not back at the top */keepSc(page1)}};
+    /* the breaks list follows the break total */if(R.br&&R.tB){if(!R.bl.length)R.bl=[R.tB];else{const d=R.tB-sumBl();if(d)R.bl[R.bl.length-1]=Math.max(5,R.bl[R.bl.length-1]+d)}R.tB=sumBl()}/* then on as you asked: saved, or each drive and drop */const rv=R.gq.rv;R.gq=null;page1();if(rv&&mcb.dd)mcb.dd();else mcb.ok();return}
+   /* redraw where you are, not back at the top */keepSc(page1)};
+  dwCh=b=>{const[k,a]=b.dataset.dwc.split(':'),v=b.value;keep();
+   if(k==='dv'){seed();R.tD=+v;R.tDu=true}else if(k==='pv'){seed();R.tP=+v}
+   else if(k==='bl'){seedB();R.bl[+a]=+v;R.tB=sumBl()}
+   else if(k==='bt'){if(!v)return;seedB();R.bt[+a]=v;R.bx[+a]=0;sortB()}
+   keepSc(page1)}};
  const stp=(i,f,m,lab)=>`<span class="dws"><button type="button" data-dw="m:${i}:${f}:-15" aria-label="15 minutes less">−15</button><button type="button" data-dw="m:${i}:${f}:-5" aria-label="5 minutes less">−5</button><b aria-label="${esc(lab)}">${tkF(m)}</b><button type="button" data-dw="m:${i}:${f}:5" aria-label="5 minutes more">+5</button><button type="button" data-dw="m:${i}:${f}:15" aria-label="15 minutes more">+15</button></span>`;
  /* totals by kind, as the parts stand now */
  const legsOf=c=>c==='d'?R.L.filter(x=>x.k==='d'):R.L.filter(x=>x.k!=='d'),fOf=c=>c==='p'?'w':'m',totOf=c=>legsOf(c).reduce((q,x)=>q+(x[fOf(c)]||0),0)+(c==='d'?R.L.reduce((q,x)=>q+(x.k!=='d'&&x.dv||0),0):0);
@@ -651,9 +761,9 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
   const tch=()=>{const a=$('dw2s').value,b=$('dw2e').value,er=m=>{$('dw2err').textContent=m};if(!a||!b)return;const d0=sod(from);let f=plAt(d0,a),t=plAt(d0,b);if(t<=f)t=plAt(nxd(d0),b);
    if(t>Date.now()){er('That finish is later than now.');return}if(t-f>21*H){er('That is over 21 hours. Check the times.');return}if(t-f<30*M){er('That is under 30 minutes.');return}
    from=f;to=t;R.sv=a;R.ev=b;R.c0=Math.min(R.c0,f);R.c1=Math.max(R.c1,t);keepSc(page2)};['dw2s','dw2e'].forEach(id=>{if($(id))$(id).onchange=tch});
-  mcb={no:moX,bk:page1,ok:()=>{const E2=build();if(E2){dwSave(E2);if(J&&J.pen&&J.pen.length)tkAck(from,to)}}};
+  mcb={no:opt&&opt.cancel||moX,bk:page1,ok:()=>{const E2=build();if(E2){dwSave(E2);if(J&&J.pen&&J.pen.length)tkAck(from,to)}}};
   if(R.focus!=null){R.focus=null;setTimeout(()=>{const el=MO.querySelector('.dwl.bad')||MO.querySelector('.fsum'),mb=MO.querySelector('.mb');if(el&&mb)mb.scrollTop+=el.getBoundingClientRect().top-mb.getBoundingClientRect().top-60},0)}
-  dwEv=e=>{const b=e.target.closest('[data-dw]');const p=b.dataset.dw.split(':'),k=p[0];
+  dwEv=e=>{const b=e.target.closest('[data-dw]');const p=b.dataset.dw.split(':'),k=p[0];/* moving or changing a break here: the times from the first page no longer hold it */if(['b','bm','ba','bx','bp','addb','bfix','gf'].includes(k))R.btUse=false;
    if(k==='m'){/* a part you change keeps your time, and the other kind of time makes room for it so the day still adds up:
      a drive is matched in other work, other work in driving, waiting in other work then driving; anything they cannot take is shown
      below to put somewhere */const x=R.L[+p[1]],f=p[2],o=x[f]||0;x[f]=Math.max(0,Math.min(16*60,o+ +p[3]));const d=x[f]-o;x.lk=Object.assign({},x.lk,{[f]:1});
@@ -693,6 +803,7 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
  page1()}
 document.addEventListener('click',e=>{const f=e.target.closest('[data-rfx]');if(f&&typeof tkFill==='function'){const[d,at]=f.dataset.rfx.split(':');dwGo={day:+d,at:+at};moX();tkFill(null,+d,()=>{moX();if(typeof dayPage==='function')dayPage()});return}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dw]');if(dwEv&&b&&!$('mo').hidden&&$('mo').contains(b)){dwTap=b.dataset.dw;try{dwEv(e)}catch(er){moStuck(er)}}});let dwTap=null;
+let dwCh=null;document.addEventListener('change',e=>{const b=e.target.closest&&e.target.closest('[data-dwc]');if(dwCh&&b&&!$('mo').hidden&&$('mo').contains(b)){dwTap=null;try{dwCh(b)}catch(er){moStuck(er)}}});
 /* if something goes wrong while a pop-up is open, it must never be left stuck: say so and offer a way out */
 function moStuck(er){try{const mb=$('mo').querySelector('.mb');if(!mb||$('mo').hidden||mb.querySelector('.moerr'))return;mb.insertAdjacentHTML('afterbegin','<div class="moerr wn" role="alert" style="margin-bottom:8px">Something went wrong on this screen. <button type="button" class="tg" data-k="no">Close it</button></div>');mcb=Object.assign({},mcb,{no:moX});console.error(er)}catch(e){}}
 window.addEventListener('error',e=>{if(!$('mo').hidden)moStuck(e.error||e.message)});
