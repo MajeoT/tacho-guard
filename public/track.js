@@ -203,7 +203,7 @@ function tkStartAsk(t,o){const n=Date.now(),A=all(),pe=A.length?A[A.length-1].e:
 
 /* Back in the app after a while, in the middle of a shift: was it all what the app has been counting? With location on, it
    also says how far you have moved since you last had the app open. */
-function tkAway(){if(st.paq||st.bcf)return;/* a shift the app started for you asks its own question first */if(tkLongBrk())return;const prev=tkSeen(),n=Date.now(),thr=tkAwy();tkMark();if($('mo').hidden&&tkRunCheck())return;
+function tkAway(){if(st.paq||st.bcf)return;/* a shift the app started for you asks its own question first */if(tkLongBrk()||tkLongRun())return;const prev=tkSeen(),n=Date.now(),thr=tkAwy();tkMark();if($('mo').hidden&&tkRunCheck())return;
  if(!thr||!prev||!st.active||!$('mo').hidden||n-prev<thr*M||n-prev>18*H){tkGeoCheck();return}
  const from=Math.max(prev,st.active),act=st.act==='x'?'d':st.act;if(n-from<thr*M)return;
  const a=tkLocOn()?tkLocAt(prev):null;
@@ -230,6 +230,21 @@ function tkLongBrk(){if(st.act!=='r'||!st.active||!$('mo').hidden||st.blq===st.a
   on:()=>{const be=at($('lbe').value),fe=at($('lfe').value),er=t=>{$('lberr').textContent=t};
    if(!be||!fe){er('Enter both times.');return}if(be<s+M){er('The break must end after it started, at '+hm(s)+'.');return}if(fe<=be){er('The shift must end after the break.');return}if(fe>n){er('The shift end cannot be in the future.');return}if(fe-s>16*H){er('That is more than 16 hours after the break started. Check the times.');return}
    stop(fe,S=>{S.sessions.push({s,e:be,t:'r'},{s:be,e:fe,t:'w',j:S.cj,c:1})})}};return 1}
+/* Driving, other work or POA left running past a normal day: most likely you finished and forgot to tap End Shift. Asked once a
+   normal day is used up (your planned finish, or your usual shift length, plus an hour), or when one thing has run far longer than
+   it can (driving 6 hours, anything else 12, with no change). Fill in my day then shares the time out and ends the shift where you say.
+   "Still working" waits 3 hours before asking again. */
+function tkLongRun(){const act=st.act;if(!st.active||!act||act==='r'||!$('mo').hidden)return 0;const n=Date.now(),a0=st.active,q=st.lrq;
+ if(q&&q.a===a0&&n-q.t<3*H)return 0;
+ const A=all().filter(x=>x.t!=='r'),ss=shiftStart(A)||a0,O=typeof plOcc==='function'?plOcc(ss-864e5,ss+864e5).filter(o=>o.S<=ss+2*H&&o.E>ss):[],
+  dayEnd=O.length?Math.max(O[0].E,ss+6*H):ss+(st.plLen||720)*M,run=n-a0;
+ if(!(n>dayEnd+H||(act==='d'||act==='x')&&run>=6*H||run>=12*H))return 0;
+ const dd=t=>(sod(t)===sod(n)?'today':sod(t)===sod(sod(n)-1)?'yesterday':new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))+' at '+hm(t),nm=tkLow(act==='x'?'d':act);
+ mo(`<h3>Still Working?</h3><p>TachoGuard has had you on <b>${nm} since ${dd(a0)}</b>, ${fmt(run)} ago${ss<a0?`, in a shift that started ${dd(ss)}`:''}. ${n>dayEnd+H?`That is longer than ${O.length?'your planned shift':'a normal day'}, so you may have finished and forgotten to tap End Shift.`:`That is a long time on ${nm} with no change, so you may have forgotten to switch, or finished and forgotten to tap End Shift.`}</p>
+ <button class="tg big fpri" data-k="fin">No, I finished: fill in my day</button>
+ <p class="note" style="margin:2px 0 10px">Set when you finished and roughly what you did. The breaks go where the rules need them, and your daily rest counts from your finish.</p>
+ <button class="tg big" data-k="on">Yes, I am still working</button>`);
+ mcb={no:()=>{st.lrq={a:a0,t:n};save();moX()},on:()=>{st.lrq={a:a0,t:n};save();moX()},fin:()=>{st.lrq={a:a0,t:n};save();moX();tkDrops(null,{forgot:1})}};return 1}
 function tkRunCheck(){if(!st.active||!st.act||st.act==='r')return 0;const n=Date.now(),L=st.sessions.filter(x=>x.t!=='r'&&x.e>st.active+M&&x.e<=n+M);if(!L.length)return 0;
  const e=Math.min(n,Math.max(...L.map(x=>x.e))),a0=st.active,act=st.act==='x'?'d':st.act,day=t=>(sod(t)===sod(n)?'today ':sod(t)===sod(n)-864e5||sod(t)===sod(sod(n)-1)?'yesterday ':'on '+new Date(t).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})+' ')+'at '+hm(t);
  if(n-e<5*M){st.active=e;save();render();return 0}
@@ -372,7 +387,7 @@ let dwEv=null;
 let dwGo=null;
 function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),actOn=!!(st.active&&st.act),run=actOn&&!pre,
  ss=run?shiftStart(all().filter(x=>x.t!=='r')):0,tc=pre&&pre.j?jobC(pre.j).tc!==false:isTc(),jb=pre&&pre.j||st.cj;
- const R={live:run,fin:run&&n0-ss>12*H,day:pre&&pre.day||td,sv:run?hm(ss):pre&&pre.s||'',ev:pre&&pre.e||'',dr:tc,wk:true,br:true,mm:tc&&run&&mmOn(),nd:2,L:null,B:null,P:{},log:false,
+ const FG=!!(opt&&opt.forgot)&&run,R={live:run,fin:run&&(n0-ss>12*H||FG),day:pre&&pre.day||td,sv:run?hm(ss):pre&&pre.s||'',ev:pre&&pre.e||'',dr:tc,wk:true,br:true,mm:tc&&run&&mmOn(),nd:2,L:null,B:null,P:{},log:false,
   /* rough amounts (minutes, null = not sure), POA yes/no, total break and how it was taken, vehicle swaps, reloads and what a reload was */
   pa:tc&&run&&mmOn(),tD:null,tW:null,tP:null,tB:null,bl:[],bh:'one',nv:0,nl:0,lh:'w',tt:false,gq:null,
   /* runs of drops, with what came between them (v a vehicle swap, l a reload), and how long one vehicle check takes */
@@ -429,7 +444,8 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
       with no other work, on the drive back */const lf=Math.round(T()-bt-L.reduce((q,x)=>q+x.m+(x.w||0)+(x.rb||0)+(x.dv||0),0));if(lf){const g=on.W||!(R.dr||R.mm)?L[L.length-1]:L[L.length-2];if(g.m+lf>=0)g.m+=lf;else L[0].m=Math.max(0,L[0].m+lf)}}
   R.L=L;R.P={};R.B=B;fitB()};
  /* what is already logged in that time, as parts of the day: a break always ends a part, so the log comes back as it was */
- const fromLog=()=>{/* the entries as saved (all() shows a co-driver's first 45 minutes as a break), and what is running now */const S0=st.sessions.concat(actOn?[{s:st.active,e:Date.now(),t:st.act,cd:st.act==='p'&&st.pcd?1:0,mm:mmOn()?1:0}]:[]),A=S0.filter(x=>x.e>from&&x.s<to).map(x=>Object.assign({},x,{s:Math.max(x.s,from),e:Math.min(x.e,to)})).sort((x,y)=>x.s-y.s),W=A.filter(x=>x.t!=='r');
+/* forgot to stop the timer: build a normal day from the usual amounts, not from the runaway entry */
+ const fromLog=()=>{if(FG)return false;/* the entries as saved (all() shows a co-driver's first 45 minutes as a break), and what is running now */const S0=st.sessions.concat(actOn?[{s:st.active,e:Date.now(),t:st.act,cd:st.act==='p'&&st.pcd?1:0,mm:mmOn()?1:0}]:[]),A=S0.filter(x=>x.e>from&&x.s<to).map(x=>Object.assign({},x,{s:Math.max(x.s,from),e:Math.min(x.e,to)})).sort((x,y)=>x.s-y.s),W=A.filter(x=>x.t!=='r');
   /* a saved shift always opens as saved; a shift still running opens as saved only once it has driving in it or a few entries (else you get the rough list to fill in) */if(!W.length||(R.live&&!(W.some(x=>x.t==='d'||x.t==='x'||(x.t==='p'&&x.cd))||W.length>=4)))return false;
   const U=[],B=[],P=[];let c=W[0].s;
   W.forEach(x=>{const g=(x.s-c)/M,l0=U[U.length-1];if(g>=1&&U.length){/* under a minute is not a break (the log joins entries that close) */B.push(g);P.push(U.length);U.push(null)}else if(g>0&&l0){/* seconds between entries stay with the part before */if(l0.k!=='d'&&!l0.m)l0.w+=g;else l0.m+=g}
@@ -571,6 +587,7 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
  /* quick finish: a shift length from the start, and for a planned shift, early or late against its planned finish */
  const fq=()=>{if(R.live&&!R.fin||!R.sv)return '';const pe=pre&&pre.oid&&(pre.pe||pre.e);
   return `<div class="fgrid dwfq" style="--n:7" role="group" aria-label="Shift length">${[8,9,10,11,12,13,14].map(h=>chip(R.ev===addHm(R.sv,h*60),'el:'+h*60,h+'h')).join('')}</div>${pe?`<div class="fchips fsm dwfq"><span class="note">Finished early or late?</span>${[[-60,'1h early'],[-30,'30m early'],[0,'On time'],[30,'30m late'],[60,'1h late'],[120,'2h late']].map(([m,t])=>chip(R.ev===addHm(pe,m),'eo:'+m,t)).join('')}</div>`:''}`};
+ if(FG&&!R.ev){R.ev=hm(Math.min(n0,ss+(st.plLen||720)*M));R.evA=true}
  if(!R.ev&&R.sv&&!(R.live&&!R.fin)&&!(pre&&pre.e)){R.ev=addHm(R.sv,12*60);R.evA=true}
 
  /* the quick version, for catching up a running shift: drops, breaks, driving, then POA, and the rest is other work */
@@ -603,7 +620,7 @@ function tkDrops(pre,opt){const Q=!!(opt&&opt.quick),n0=Date.now(),td=sod(n0),ac
  /* a break time (HH:MM) on the shift's own day, or the next day for a shift past midnight */
  const atOf=v=>{const r=from?null:rng(),f=from||(r?r[0]:plAt(R.day,R.sv||'00:00'));let t=plAt(sod(f),v);if(t<f-60*M)t=plAt(nxd(sod(f)),v);return t};
  /* what is logged in those times, as amounts and breaks (a shift still going only once it has driving in it or a few entries) */
- const logAt=r=>{const S0=st.sessions.concat(actOn?[{s:st.active,e:Date.now(),t:st.act,cd:st.act==='p'&&st.pcd?1:0}]:[]),A=S0.filter(x=>x.e>r[0]&&x.s<r[1]).map(x=>Object.assign({},x,{s:Math.max(x.s,r[0]),e:Math.min(x.e,r[1])})).sort((a,b)=>a.s-b.s),W=A.filter(x=>x.t!=='r');
+ const logAt=r=>{if(FG)return null;const S0=st.sessions.concat(actOn?[{s:st.active,e:Date.now(),t:st.act,cd:st.act==='p'&&st.pcd?1:0}]:[]),A=S0.filter(x=>x.e>r[0]&&x.s<r[1]).map(x=>Object.assign({},x,{s:Math.max(x.s,r[0]),e:Math.min(x.e,r[1])})).sort((a,b)=>a.s-b.s),W=A.filter(x=>x.t!=='r');
   if(!W.length||(R.live&&!(W.some(x=>x.t==='d'||x.t==='x'||(x.t==='p'&&x.cd))||W.length>=4)))return null;
   const o={D:0,W:0,P:0,B:[],E:[]};let c=null;W.forEach(x=>{if(c!==null&&x.s-c>=M){o.B.push({at:c,len:Math.round((x.s-c)/M)});o.E.push({s:c,e:x.s,t:'r'})}const m=(x.e-x.s)/M;if(x.t==='d'||x.t==='x'||(x.t==='p'&&x.cd))o.D+=m;else if(x.t==='p')o.P+=m;else o.W+=m;o.E.push(x);c=c===null?x.e:Math.max(c,x.e)});return o};
  /* driving starts at its usual (with room left for the breaks and a little work); with no other work, driving is the rest */
