@@ -348,9 +348,9 @@ function tcCheck(){const n=Date.now(),A=all(),l=A[A.length-1];if(!l)return;const
   <div class="fsub">Driving since your last break, from your tacho</div><label class="fsw" style="margin:4px 0"><span>I can see it on my tacho</span><span class="swt"><input type="checkbox" data-tc="dk"${dsbK?' checked':''}><i></i></span></label>${dsbK?`<div class="tcv"><b>${hmF(dsb)}</b> <span class="note">(your log: ${hmF(Math.round(b.d/M))})</span></div>${step('b',[-15,-5,-1,1,5,15])}`:''}
   ${dD>0?`<div class="fsub">Where was the driving your log is missing?</div><div class="fchips fsm"><button type="button" class="fchip${where==='now'?' on':''}" data-tc="w:now">Most recently</button><button type="button" class="fchip${where==='st'?' on':''}" data-tc="w:st">From when I started driving</button></div>${where==='st'?`<div class="tr" style="margin-top:6px"><label>I started driving at<input type="time" id="tcfd" value="${fdT||hm(st0)}"></label></div>`:''}`:''}`:''}</div>
   <div class="fsum">${ch.length?ch.map(x=>'• '+x).join('<br>'):'✓ Your log already matches. Nothing to change.'}</div><div class="note bad" id="tcerr"></div>
-  <button class="tg big fpri" data-k="ok">${ch.length?'Correct my log':'Done'}</button><button class="tg big" data-k="no">Cancel</button>`);
+  ${typeof tachoTotals==='function'?`<button type="button" class="flink" data-k="tt">🧾 Match this week's or two weeks' totals instead</button>`:''}  <button class="tg big fpri" data-k="ok">${ch.length?'Correct my log':'Done'}</button><button class="tg big" data-k="no">Cancel</button>`);
   const i0=$('tcs0');i0.onchange=()=>{if(i0.value){const t=prevT(i0.value,n);if(t>=n){$('tcerr').textContent='That is after now.';return}st0=t;draw()}};if($('tcfd'))$('tcfd').onchange=e=>{fdT=e.target.value};
-  mcb={no:moX,ok:()=>{if(!ch.length){moX();return}apply(dS,dD)}}};
+  mcb={no:moX,tt:()=>{moX();tachoTotals()},ok:()=>{if(!ch.length){moX();return}apply(dS,dD)}}};
  const apply=(dS,dD)=>{const sv=JSON.stringify(st),now=Date.now();
   /* the running activity is put into the log up to now and carries on from now, so it can be changed like the rest */
   if(st.active&&st.act&&st.act!=='r'&&now-st.active>=6e4){st.sessions.push(rec(st.active,now));st.active=now}
