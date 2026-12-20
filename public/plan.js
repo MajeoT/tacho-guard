@@ -987,3 +987,61 @@ function pastList(){const n=Date.now(),td=sod(n),J=jobs(),dw=d=>new Date(d).toLo
   try{if(typeof plRender==='function')plRender()}catch(e){}
   const m=`Saved ${C.length} day${C.length>1?'s':''}. <button class="tg" data-ua="1" style="margin-left:6px">Undo</button>`;flash=m;setTimeout(()=>{if(flash===m){flash='';live()}},12000);live()};
  draw()}
+/* Match your tacho's totals: most tachos show the driving this week and over the two weeks in their menu.
+   Put them in and the log is corrected to match, shared out over that week's logged shifts, so every total and limit (weekly, two weekly, 48 hour average)
+   reads the corrected shifts. More driving: other work becomes driving (never the first 15 minutes of a shift, kept for the walkaround).
+   Less driving: driving becomes other work. Other work, when given: trimmed from the end of the latest work, or added at the end of shifts while
+   11 hours of rest still follows. What cannot be placed is said, as a day is probably missing. */
+function tachoTotals(){const n=Date.now(),w0=wkS(n),wp=w0-7*864e5,hmF=t=>fmt(Math.max(0,t)),fm=t=>t<H?Math.round(t/M)+' min':fmt(t);
+ const tot=(A,a,b,k)=>A.filter(x=>(x.t||'d')===k).reduce((q,x)=>q+Math.max(0,Math.min(x.e,b,n)-Math.max(x.s,a)),0);
+ const LOG=()=>{const A=all();return{d0:tot(A,w0,nwk(w0),'d'),w0:tot(A,w0,nwk(w0),'w'),dp:tot(A,wp,w0,'d'),wp:tot(A,wp,w0,'w')}};const L0=LOG();
+ const V={d0:null,f:null,w0:null,wp:null};let more=false;
+ const pt=v=>{v=String(v||'').trim();if(!v)return null;let m=v.match(/^(\d{1,3})\s*[:.h ]\s*(\d{1,2})\s*m?$/i);if(m)return(+m[1]*60+ +m[2])*M;m=v.match(/^(\d{1,3})\s*h?$/i);return m?+m[1]*H:NaN};
+ const dw=d=>new Date(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+ /* the plan of changes, worked out on a copy of the log */
+ const work=()=>{const S=st.sessions.map(x=>Object.assign({},x)),note=[],bad=[];
+  /* entries crossing the week edges are cut there, so each part belongs to one week */
+  [wp,w0,nwk(w0)].forEach(c=>{for(let i=S.length-1;i>=0;i--){const x=S[i];if(x.s<c&&x.e>c){S.push(Object.assign({},x,{s:c}));x.e=c}}});S.sort((a,b)=>a.s-b.s);
+  const shifts=(a,b)=>{S.sort((x,y)=>x.s-y.s);const W=S.filter(x=>(x.t||'d')!=='r'&&x.e>x.s),Z=[];W.forEach(x=>{const l=Z[Z.length-1];if(l&&x.s-l.e<9*H){l.e=Math.max(l.e,x.e);l.L.push(x)}else Z.push({s:x.s,e:x.e,L:[x]})});return Z.filter(z=>z.L.some(x=>x.s>=a&&x.e<=b))};
+  const setT=(x,t)=>{x.t=t;if(jobsOn()&&x.j)x.c=t==='d'?1:jobC(x.j).tc!==false?1:0};
+  /* turn amt of one kind into another in a week, shared by how much of it each shift has, the latest first within a shift */
+  const conv=(a,b,from,to,amt)=>{const Z=shifts(a,b).map(z=>{const p0=from==='w'?z.s+15*M:-Infinity,P=z.L.filter(x=>(x.t||'d')===from&&x.s>=a&&x.e<=b);return{z,P,p0,av:P.reduce((q,x)=>q+Math.max(0,x.e-Math.max(x.s,p0)),0)}}),T=Z.reduce((q,z)=>q+z.av,0);
+   if(T<=0)return amt;let left=Math.min(amt,T);const done=left;
+   Z.forEach((z,k)=>{let g=k===Z.length-1?left:Math.min(left,Math.round(done*z.av/T/M)*M);left-=g;
+    for(let i=z.P.length-1;i>=0&&g>0;i--){const x=z.P[i],cap=x.e-Math.max(x.s,z.p0);if(cap<=0)continue;const t=Math.min(g,cap);g-=t;
+     if(t>=x.e-x.s)setT(x,to);else{const y=Object.assign({},x,{s:x.e-t});setT(y,to);x.e-=t;S.push(y)}}left+=g});
+   return amt-done+Math.max(0,left)};
+  const wk=(a,b,dT,wT,nm)=>{const A=S,dL=tot(A,a,b,'d')+(a===w0&&st.active&&st.act==='d'?n-Math.max(st.active,a):0),wL=tot(A,a,b,'w')+(a===w0&&st.active&&st.act==='w'?n-Math.max(st.active,a):0);
+   if(dT!=null){const dd=dT-dL;if(dd>=M){const r=conv(a,b,'w','d',dd);if(r>=M)bad.push(`${nm}: ${hmF(r)} more driving than there is other work to turn into driving. A shift is probably missing: add it in the past shifts list, then check again.`)}
+    else if(dd<=-M){const r=conv(a,b,'d','w',-dd);if(r>=M)bad.push(`${nm}: ${hmF(r)} less driving could not be taken off.`)}}
+   if(wT!=null){const wL2=tot(S,a,b,'w')+(a===w0&&st.active&&st.act==='w'?n-Math.max(st.active,a):0),dw2=wT-wL2;
+    if(dw2<=-M){/* less work: taken off the end of the latest work in each shift */let g=-dw2;const Z=shifts(a,b),T=Z.reduce((q,z)=>q+z.L.filter(x=>x.t==='w'&&x.s>=a&&x.e<=b).reduce((p,x)=>p+Math.max(0,x.e-Math.max(x.s,z.s+15*M)),0),0);let left=Math.min(g,T);const done=left;
+     Z.forEach((z,k)=>{const P=z.L.filter(x=>x.t==='w'&&x.s>=a&&x.e<=b),av=P.reduce((p,x)=>p+Math.max(0,x.e-Math.max(x.s,z.s+15*M)),0);let h=k===Z.length-1?left:Math.min(left,Math.round(done*av/(T||1)/M)*M);left-=h;
+      for(let i=P.length-1;i>=0&&h>0;i--){const x=P[i],cap=x.e-Math.max(x.s,z.s+15*M);if(cap<=0)continue;const t=Math.min(h,cap);h-=t;x.e-=t}left+=h});
+     if(g-done+left>=M)bad.push(`${nm}: ${hmF(g-done+left)} less other work could not be taken off.`)}
+    else if(dw2>=M){/* more work: added at the end of shifts, keeping 11 hours of rest after each */const Z=shifts(a,b),all2=S.filter(x=>(x.t||'d')!=='r');let left=dw2;
+     const room=Z.map(z=>{const nx=all2.filter(x=>x.s>=z.e+M).reduce((q,x)=>Math.min(q,x.s),Infinity),lim=Math.min(nx-11*H,b,n,st.active&&st.active>z.e?st.active-11*H:Infinity);return Math.max(0,lim-z.e)})
+     /* shared evenly, each shift only as far as its room */const add=Z.map(()=>0);for(let it=0;it<20&&left>=M;it++){const open=Z.map((z,k)=>k).filter(k=>room[k]-add[k]>=M);if(!open.length)break;const each=Math.max(M,Math.floor(left/open.length/M)*M);open.forEach(k=>{const g=Math.min(each,room[k]-add[k],left);add[k]+=g;left-=g})}
+     Z.forEach((z,k)=>{const g=add[k];if(g<M)return;const lx=z.L[z.L.length-1],y={s:z.e,e:z.e+g,t:'w'};if(lx.j){y.j=lx.j;if(jobsOn())y.c=jobC(lx.j).tc!==false?1:0}S.push(y)});
+     if(left>=M)bad.push(`${nm}: ${hmF(left)} more other work than there is room for at the end of your shifts (with 11 hours of rest after each). A shift is probably missing: add it in the past shifts list, then check again.`)}}};
+  const fT=V.f!=null&&V.d0!=null?V.f-V.d0:null;if(V.f!=null&&V.d0==null)bad.push('Put in your driving this week too, so last week can be worked out from the two week figure.');
+  if(fT!=null&&fT<0)bad.push('The two week figure is less than this week: check both.');
+  if(V.d0!=null||V.w0!=null)wk(w0,nwk(w0),V.d0,V.w0,'This week');if((fT!=null&&fT>=0)||V.wp!=null)wk(wp,w0,fT!=null&&fT>=0?fT:null,V.wp,'Last week');
+  /* what changes, day by day */const S2=S.filter(x=>x.e-x.s>=1000).sort((a,b)=>a.s-b.s),day=L=>{const D={};L.forEach(x=>{const k=x.t||'d';if(k!=='d'&&k!=='w')return;for(let d=sod(x.s);d<x.e;d=nxd(d)){const t=Math.min(x.e,nxd(d))-Math.max(x.s,d);if(t>0){const o=D[d]=D[d]||{d:0,w:0};o[k]+=t}}});return D};
+  const B=day(st.sessions),Af=day(S2);Object.keys(Object.assign({},B,Af)).map(Number).sort((a,b)=>a-b).forEach(d=>{const b=B[d]||{d:0,w:0},a=Af[d]||{d:0,w:0},dd=a.d-b.d,ww=a.w-b.w;
+   if(Math.abs(dd)>=M||Math.abs(ww)>=M)note.push(`<li><b>${dw(d)}</b>: ${[Math.abs(dd)>=M?`${dd>0?'+':'−'}${fm(Math.abs(dd))} driving`:'',Math.abs(ww)>=M?`${ww>0?'+':'−'}${fm(Math.abs(ww))} other work`:''].filter(Boolean).join(', ')}</li>`)});
+  return{S:S2,note,bad}};
+ const row=(id,lab,sub,logged,val)=>`<div class="ttr"><label for="${id}"><b>${lab}</b><small>${sub} · logged ${fmt(logged)}</small></label><input id="${id}" class="tti" inputmode="text" placeholder="h:mm" autocomplete="off" value="${val!=null?Math.floor(val/H)+':'+String(Math.round(val%H/M)).padStart(2,'0'):''}" aria-label="${lab}, hours and minutes"></div>`;
+ const prev=()=>{const R=work(),any=V.d0!=null||V.f!=null||V.w0!=null||V.wp!=null,ok=any&&!R.bad.some(t=>/two week|too/.test(t))&&R.note.length;
+  const P=$('ttp');if(P)P.innerHTML=`${R.bad.length?`<div class="note bad" role="alert">${R.bad.map(t=>'⚠ '+t).join('<br>')}</div>`:''}${R.note.length?`<div class="note"><b>What changes</b><ul class="ttl">${R.note.join('')}</ul>Other work becomes driving (or the other way round), shared over the shifts in that week. Your first 15 minutes of each shift stays as work.</div>`:any&&!R.bad.length?'<div class="note ok">✓ Your log already matches.</div>':''}${R.bad.some(t=>/missing/.test(t))?`<button type="button" class="tg" data-k="ql" style="width:100%;margin:6px 0">📋 Open the past shifts list</button>`:''}`;
+  const b=MO.querySelector('[data-k="ok"]');if(b)b.disabled=!ok};
+ const draw=()=>{
+  mo(`<h3>Match Your Tacho</h3><p class="note">Put in the totals your tacho shows (in its menu, usually under driver 1, times or printouts) as hours and minutes, for example 32:15. TachoGuard corrects the shifts in that week to match, so your weekly and two weekly totals are right.</p>
+  ${row('tt0','Driving this week',dw(w0)+' to now',L0.d0,V.d0)}${row('ttf','Driving over the two weeks',dw(wp)+' to now',L0.d0+L0.dp,V.f)}
+  ${more?row('ttw0','Other work this week',dw(w0)+' to now',L0.w0,V.w0)+row('ttwp','Other work last week',dw(wp)+' to '+dw(w0-864e5),L0.wp,V.wp):`<button type="button" class="flink" data-k="mw">+ Other work totals too</button>`}
+  <div id="ttp" aria-live="polite"></div>
+  <button class="tg big fpri" data-k="ok" disabled>Correct my log</button><button class="tg big" data-k="no">Cancel</button>`);
+  [['tt0','d0'],['ttf','f'],['ttw0','w0'],['ttwp','wp']].forEach(([id,k])=>{const el=$(id);if(!el)return;el.onchange=()=>{const v=pt(el.value);if(Number.isNaN(v)){el.setAttribute('aria-invalid','true');const P=$('ttp');if(P)P.innerHTML='<div class="note bad" role="alert">Type it as hours and minutes, for example 32:15.</div>';return}el.removeAttribute('aria-invalid');V[k]=v;prev()}});prev();
+  mcb={no:moX,mw:()=>{more=true;draw();const e=$('ttw0');if(e)e.focus()},ql:()=>{moX();pastList()},ok:()=>{const R2=work();if(!R2.note.length)return;const sv=JSON.stringify(st);st.sessions=R2.S;if(typeof fixOv==='function')fixOv();save();moX();render();usnap=sv;snap=sv;
+   try{if(typeof plRender==='function')plRender()}catch(e){}const m=`Log corrected to match your tacho. <button class="tg" data-ua="1" style="margin-left:6px">Undo</button>`;flash=m;setTimeout(()=>{if(flash===m){flash='';live()}},12000);live()}}};
+ draw()}
