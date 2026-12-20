@@ -871,8 +871,8 @@ function cuDays(){const n=Date.now(),A=all().filter(x=>x.t!=='r'),td=sod(n),last
   if(d===td&&(st.active&&!stale||!O.some(o=>o.E<=n)))continue;out.push({d,o:O[0]||null})}
  return{days:out,stale}}
 function catchUp(){const n=Date.now(),{days,stale}=cuDays();if(!days.length&&!stale){flash='Nothing to catch up: every day since your last shift is logged.';setTimeout(()=>{flash='';live()},6000);live();return}
- const J=jobs(),last=(()=>{const L=st.sessions.filter(x=>x.t!=='r');if(!L.length)return null;const e=L[L.length-1].e;let s=e;for(let i=L.length-1;i>=0&&s-L[i].e<7*H;i--)s=Math.min(s,L[i].s);return{s:hm(s),e:hm(e)}})();
- const R=days.map(({d,o})=>{const j=o?o.j:st.cj||J[0].id,tc=jobC(j).tc!==false;return{d,o,on:!!o,j,s:o?o.s.slice(0,5):last?last.s:'06:00',e:o?o.e.slice(0,5):last?last.e:'18:00',D:tc?Math.round(((o?o.dr:null)??4.5)*4)/4*H:0}});
+ const J=jobs(),last=(()=>{/* your last full shift (6 hours or more): a short one is not a normal day */const L=st.sessions.filter(x=>(x.t||'d')!=='r'&&x.e>x.s).sort((x,y)=>x.s-y.s),Z=[];L.forEach(x=>{const l=Z[Z.length-1];if(l&&x.s-l.e<9*H)l.e=Math.max(l.e,x.e);else Z.push({s:x.s,e:x.e})});const z=Z.filter(z=>z.e-z.s>=6*H).pop();return z?{s:hm(z.s),e:hm(z.e)}:null})();
+ const R=days.map(({d,o})=>{const j=o?o.j:st.cj||J[0].id,tc=jobC(j).tc!==false;return{d,o,on:!!o,j,s:o?o.s.slice(0,5):last?last.s:st.plS||'06:00',e:o?o.e.slice(0,5):plAddM(last?last.s:st.plS||'06:00',st.plLen||720),D:tc?Math.round(((o?o.dr:null)??4.5)*4)/4*H:0}});
  const sO=stale?plOcc(sod(stale)-864e5,stale+864e5).find(o=>o.S<=stale&&o.E>stale+15*M):null;let sk=stale?'st':null;
  const tm=(d,v)=>{let t=plAt(d,v);return t};const span=r=>{const s=tm(r.d,r.s);let e=tm(r.d,r.e);if(e<=s)e=tm(nxd(r.d),r.e);return[s,e]};
  const dw=d=>new Date(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
@@ -918,7 +918,8 @@ function pastList(){const n=Date.now(),td=sod(n),J=jobs(),dw=d=>new Date(d).toLo
  const Z=(()=>{const A=st.sessions.filter(x=>x.e>x.s).slice().sort((a,b)=>a.s-b.s),W=A.filter(x=>(x.t||'d')!=='r'),Z=[];W.forEach(x=>{const l=Z[Z.length-1];if(l&&x.s-l.e<9*H)l.e=Math.max(l.e,x.e);else Z.push({s:x.s,e:x.e})});
   Z.forEach(z=>{const P=W.filter(x=>x.s>=z.s&&x.e<=z.e),sm=f=>P.filter(f).reduce((q,x)=>q+x.e-x.s,0);z.D=sm(x=>(x.t||'d')==='d'||x.t==='x');z.W=sm(x=>x.t==='w');z.P=sm(x=>x.t==='p');z.j=(P.find(x=>x.j)||{}).j||null});return Z})();
  const dDef=(()=>{const L=Z.filter(z=>z.D>=H).slice(-8),av=L.length?r15(L.reduce((q,z)=>q+z.D,0)/L.length):0;return Math.max(270*M,av)})();
- const lastZ=Z.filter(z=>!st.active||z.e<st.active).slice(-1)[0]||null;
+ /* a worked day starts when your last full shift (6 hours or more) started, and lasts your usual shift length (12 hours unless set): a short shift is not a normal day */
+ const lastZ=Z.filter(z=>(!st.active||z.e<st.active)&&z.e-z.s>=6*H).slice(-1)[0]||null,s0=lastZ?hmv(lastZ.s):st.plS||'06:00';
  let days=14;const R=[];
  const mkRows=()=>{for(let i=R.length;i<days;i++){const d=sod(td-i*864e5+12*H),zz=Z.filter(z=>z.s>=d&&z.s<nxd(d)),O=plOcc(d,nxd(d)).filter(o=>sod(o.S)===d&&o.st!=='skip')[0]||null;
    /* today only once nothing is running and it is over */const now=d===td&&!!st.active;
@@ -964,7 +965,7 @@ function pastList(){const n=Date.now(),td=sod(n),J=jobs(),dw=d=>new Date(d).toLo
    el.className=nw.className;el.querySelector('.qlh').innerHTML=nw.querySelector('.qlh').innerHTML;el.querySelector('.qli').innerHTML=nw.querySelector('.qli').innerHTML;
    const ws=el.querySelector('[data-ql^="W:"]'),wn=nw.querySelector('[data-ql^="W:"]');if(ws&&wn)ws.innerHTML=wn.innerHTML}
   bind();foot()};
- const fill=r=>{/* a worked day starts as planned, else like your last shift, with your usual driving */const o=r.o;r.s=o?o.s.slice(0,5):lastZ?hmv(lastZ.s):'06:00';r.e=o?o.e.slice(0,5):lastZ?hmv(lastZ.e):plAddM(r.s,st.plLen||720);
+ const fill=r=>{/* a worked day starts as planned, else a normal day (above), with your usual driving */const o=r.o;r.s=o?o.s.slice(0,5):s0;r.e=o?o.e.slice(0,5):plAddM(r.s,st.plLen||720);
   r.D=tc(r)?(o&&o.dr!=null?r15(o.dr*H):dDef):0;r.W=null;r.ch=true};
  const reg=()=>{R.forEach((r,i)=>{mcb['qw:'+i]=()=>{fill(r);upd(i,true);const b=$('qlr'+i);if(b){const x=b.querySelector('input');if(x)x.focus()}};
    mcb['qc:'+i]=()=>{r.s='';r.e='';r.D=0;r.W=null;r.ch=!!r.z;upd(i,true)};
