@@ -528,7 +528,7 @@ function plFields(p){const J=jobs(),jj=p.j||st.cj||J[0].id,br=p.br===undefined?3
   had=(st.plan||[]).concat(st.pat||[],st.rota||[]).some(x=>x.s&&x.e);let s0=p.s||st.plS||'',e0=p.e||(st.plS?plAddM(st.plS,st.plLen||720):'');if(!s0&&had)[s0,e0]=pr[0].split('-');
  const dr=p.dr===undefined?(jobC(jj).tc!==false?4.5:''):p.dr;
  return `${J.length>1?`<div class="fsec"><div class="flb">Job</div><div class="fchips">${J.map(x=>`<button type="button" class="fchip fjob" data-fk="j:${x.id}" style="--jc:${jobCol(x.id)}"><i></i>${esc(x.n)}${x.tc===false?'<small>no tacho</small>':''}</button>`).join('')}</div></div>`:''}<input type="hidden" id="pfj" value="${jj}">
- <div class="fsec"><div class="flb">Time</div><div class="ftimes"><label class="ftime"><span>Start</span><input type="time" id="pfs" value="${s0}"></label><span class="farr" aria-hidden="true">→</span><label class="ftime"><span>Finish</span><input type="time" id="pfe" value="${e0}"${p.e?' data-man="1"':''}></label></div>
+ <div class="fsec"><div class="flb">Time</div><div class="ftimes"><label class="ftime"><span>Start</span><input type="time" id="pfs" value="${s0}"></label><span class="farr" aria-hidden="true">→</span><label class="ftime"><span>Finish</span><input type="time" id="pfe" value="${e0}"></label></div>
  <div class="fgrid" style="--n:6" role="group" aria-label="Shift length">${[8,9,10,11,12,13].map(h=>`<button type="button" class="fchip" data-fk="L:${h}" aria-label="${h} hour shift">${h}h</button>`).join('')}</div>
  ${pr.length?`<div class="fusual"><span>Usual</span>${pr.slice(0,3).map(t=>`<button type="button" class="fchip" data-fk="t:${t}">${t.replace('-','–')}</button>`).join('')}</div>`:''}<div class="fsum" id="pfsum"></div>
  <input type="checkbox" id="pfrv" checked hidden></div>
@@ -579,15 +579,17 @@ function plFsync(){const w=$('mo');if(!w||!$('pfs'))return;const on=(k,v)=>w.que
  const s=tmin($('pfs').value),e=tmin($('pfe').value),sm=$('pfsum');if(!isNaN(s)&&!isNaN(e)){let L0=e-s;if(L0<=0)L0+=1440;on('L',L0%60?'x':String(L0/60))}if(sm){if(isNaN(s)||isNaN(e)||s===e){sm.textContent='';return}let L=e-s;if(L<=0)L+=1440;const wk=Math.max(0,L-(+$('pfb').value||0));
   sm.innerHTML=`<b>${fmt(L*M).replace(/ 00m$/,'')}</b> shift · <b>${fmt(wk*M).replace(/ 00m$/,'')}</b> of work${e<=s?' · <span class="warn">finishes the next day</span>':''}`}}
 document.addEventListener('click',e=>{const b=e.target.closest('#mo [data-fk]');if(!b)return;const[k,v]=b.dataset.fk.split(/:(.*)/s);
- if(k==='j'){$('pfj').value=v;plDrv();/* a tacho job starts with the usual 4h 30m of driving */if(jobC(v).tc!==false&&!(parseFloat($('pfd').value)>0))$('pfd').value=4.5}else if(k==='t'){const[a,c]=v.split('-');$('pfs').value=a;$('pfe').value=c}else if(k==='b')$('pfb').value=v;else if(k==='r')$('pfr').value=v;else if(k==='dt')$('pfdt').value=v;
- else if(k==='L'){const s=tmin($('pfs').value);if(!isNaN(s)){$('pfe').value=plAddM($('pfs').value,+v*60);$('pfe').dataset.man='1'}}
+ if(k==='j'){$('pfj').value=v;plDrv();/* a tacho job starts with the usual 4h 30m of driving */if(jobC(v).tc!==false&&!(parseFloat($('pfd').value)>0))$('pfd').value=4.5}else if(k==='t'){const[a,c]=v.split('-');$('pfs').value=a;$('pfe').value=c;$('pfe').dataset.len=((tmin(c)-tmin(a))%1440+1440)%1440||720}else if(k==='b')$('pfb').value=v;else if(k==='r')$('pfr').value=v;else if(k==='dt')$('pfdt').value=v;
+ else if(k==='L'){const s=tmin($('pfs').value);$('pfe').dataset.len=+v*60;if(!isNaN(s))$('pfe').value=plAddM($('pfs').value,+v*60)}
  else if(k==='pd'||k==='pr'||k==='pv'){const x=$('pf'+k),nv=Math.max(0,Math.min(k==='pd'?30:5,(+x.value||0)+ +v));x.value=nv;$('pf'+k+'v').textContent=nv}
  else if(k==='u'){const t=$('pft'),w=$('pftw');if(v==='0'){t.value='';w.hidden=true}else if(v==='d'){w.hidden=false;t.focus&&t.focus()}else{const f=$('pff').value?pdt($('pff').value):sod(Date.now());t.value=ymd(f+(+v-1)*864e5);w.hidden=false}t.dataset.u=v}
  else if(k==='d'){const x=$('pfd');x.value=Math.max(0,Math.min(15,(parseFloat(x.value)||0)+ +v))}
  plFsync();b.dispatchEvent(new Event('input',{bubbles:true}))});
 document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#mo')&&$('pfs')){
- /* the finish follows the start (12 hours, or the length you used last) until you set the finish yourself */
- if(e.target.id==='pfe')e.target.dataset.man='1';else if(e.target.id==='pfs'&&e.target.value&&$('pfe').dataset.man!=='1')$('pfe').value=plAddM(e.target.value,st.plLen||720);plFsync()}});
+ /* the finish follows the start: your usual shift length (12 hours unless you use another), or the length you picked here
+    (a length button, or a finish you set). Editing a shift works the same, so moving the start moves the finish with it. */
+ const f=$('pfe');if(e.target.id==='pfe'){const a=tmin($('pfs').value),b=tmin(f.value);if(!isNaN(a)&&!isNaN(b))f.dataset.len=((b-a)%1440+1440)%1440||720}
+ else if(e.target.id==='pfs'&&e.target.value)f.value=plAddM(e.target.value,+f.dataset.len||st.plLen||720);plFsync()}});
 const plAddM=(v,m)=>{const[h,mi]=v.split(':').map(Number);const t=((h*60+mi+m)%1440+1440)%1440;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
 /* a job without a tachograph has no driving to plan, so hide that box */
 function plDrv(){const w=$('pfdw'),j=$('pfj');if(w&&j)w.hidden=jobC(j.value).tc===false}
@@ -598,7 +600,7 @@ function plForm(p){p=p||{};const isNew=!p.id&&!p.fromPat;const t0=sod(Date.now()
  mo(`<h3>${isNew?'Add Shift':'Edit Shift'}</h3><div class="fform"><div class="fsec"><div class="flb">Day</div><div class="fdays">${days.map(dchip).join('')}<label class="fchip fday fdpick"><b id="pfdtw">Other</b><span id="pfdtl">📅 date</span><input type="date" id="pfdt" value="${d0}" aria-label="Another date"></label></div></div>${plFields(p)}
  <label class="frow fsec"><span class="frl">Repeat</span><select id="pfr" class="fsel">${[['0','Just this day'],['1','Every week'],['2','Every 2 weeks'],['3','Every 3 weeks'],['4','Every 4 weeks']].map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select></label>
  <div class="fsec fchk" aria-live="polite"><div id="pfiss"><div class="note">Checking…</div></div></div><div class="note bad" id="pferr" role="alert"></div></div>
- ${isNew?'<button class="flink" data-k="rpl">Repeating shifts and rotas</button>':`<button class="tg big fdel" data-k="del">${p.fromPat?'Remove this day':'Remove shift'}</button>`}<button class="tg big fpri" data-k="ok">${isNew?'Add shift':'Save changes'}</button><button class="tg big" data-k="no">Cancel</button>`);plDrv();plFsync();
+ ${isNew?'<button class="flink" data-k="rpl">Repeating shifts and rotas</button>':`${p.direct&&p.d?'<button class="flink" data-k="dayv">More for this day: breaks, add another shift</button>':''}<button class="tg big fdel" data-k="del">${p.fromPat?'Remove this day':'Remove shift'}</button>`}<button class="tg big fpri" data-k="ok">${isNew?'Add shift':'Save changes'}</button><button class="tg big" data-k="no">Cancel</button>`);plDrv();plFsync();
  const build=()=>{const v=plRead(),d=$('pfdt').value;if(!d||!v.s||!v.e){$('pferr').textContent='Enter the date, start and finish.';return null}if(v.s===v.e){$('pferr').textContent='Start and finish cannot be the same.';return null}$('pferr').textContent='';return Object.assign({id:p.id||plId(),d},v)};
  const show=q=>{const s0=plAt(pdt(q.d),q.s);let e0=plAt(pdt(q.d),q.e);if(e0<=s0)e0=plAt(nxd(pdt(q.d)),q.e);const j=jobC(q.j),tc=j.tc!==false,w=Math.max(0,e0-s0-q.br*M);
   const sk=p.id||p.fromPat,sp=plSpans({s:s0,e:e0,w,dv:tc?Math.min(w,q.dr*H):0,tc,br:q.br,id:'new'},sk),I=plCheck(sp),I0=plCheck(plSpans(null,sk)),L=(I.get('new')||[]).slice();
@@ -607,10 +609,10 @@ function plForm(p){p=p||{};const isNew=!p.id&&!p.fromPat;const t0=sod(Date.now()
   $('pfiss').innerHTML=(top.length?top.map(plReqH).join(''):'<div class="freq ok"><b class="fi">✓</b><span><b>No rules broken</b> by this shift.</span></div>')+(okL.length||when.length?`<details class="fdet"><summary>${when.length?'When to take breaks, and the checks':'The checks'}</summary>${when.concat(okL).map(plReqH).join('')}</details>`:'');return L};
  let lt=0;const live=()=>{clearTimeout(lt);lt=setTimeout(()=>{if(!$('pfiss'))return;const v=plRead(),d=$('pfdt').value;if(d&&v.s&&v.e&&v.s!==v.e)show(Object.assign({id:p.id||plId(),d},v));else $('pfiss').innerHTML='<div class="note">Enter a start and finish to check.</div>'},250)};
  $('mo').querySelector('.fform').addEventListener('input',live);$('mo').querySelector('.fform').addEventListener('change',live);live();
- mcb={no:()=>{moX();if(p.d)plDay(pdt(p.d))},rpl:()=>plPatList(),del:()=>{const sn=plSnap();plHide(p.fromPat?{pat:p.fromPat.split('|')[0],oid:p.fromPat}:{oid:p.id});save();plRender();moX();if(p.d)plDay(pdt(p.d));plUndo(sn,'Shift removed.')},ok:()=>{const q=build();if(!q)return;const snap=plSnap();let cid=q.id;{const a=tmin(q.s),b=tmin(q.e);st.plS=q.s;st.plLen=((b-a)%1440+1440)%1440||720}
+ mcb={no:()=>{moX();if(p.d&&!p.direct)plDay(pdt(p.d))},rpl:()=>plPatList(),dayv:()=>{moX();plDay(pdt(p.d))},del:()=>{const sn=plSnap();plHide(p.fromPat?{pat:p.fromPat.split('|')[0],oid:p.fromPat}:{oid:p.id});save();plRender();moX();if(p.d&&!p.direct)plDay(pdt(p.d));plUndo(sn,'Shift removed.')},ok:()=>{const q=build();if(!q)return;const snap=plSnap();let cid=q.id;{const a=tmin(q.s),b=tmin(q.e);st.plS=q.s;st.plLen=((b-a)%1440+1440)%1440||720}
   if(+$('pfr').value){const wd=(new Date(pdt(q.d)).getDay()+6)%7;cid=plId();st.pat=(st.pat||[]).concat({id:cid,j:q.j,days:[wd],s:q.s,e:q.e,br:q.br,bp:q.bp,dr:q.dr,rv:q.rv,pd:q.pd,pr:q.pr,pv:q.pv,from:q.d,ev:+$('pfr').value});if(!isNew)st.plan=(st.plan||[]).filter(x=>x.id!==p.id);if(p.fromPat){st.plx=(st.plx||[]).concat(p.fromPat);/* the new repeat replaces the old one from this day on, so the two do not both appear */const pid=p.fromPat.split('|')[0];st.pat=(st.pat||[]).map(r=>r.id===pid&&!(r.to&&pdt(r.to)<pdt(q.d))?Object.assign({},r,{to:ymd(pdt(q.d)-864e5)}):r)}}
   else{if(p.fromPat)st.plx=(st.plx||[]).concat(p.fromPat);st.plan=(st.plan||[]).filter(x=>x.id!==q.id).concat(q)}
-  plClash(cid,snap,()=>{save();plRender();plDay(pdt(q.d),isNew?'Shift added. Here is how the day looks.':'Shift saved. Here is how the day looks.')},()=>plForm(p))}}}
+  plClash(cid,snap,()=>{save();plRender();moX();plUndo(snap,`${isNew?'Shift added':'Shift saved'}: ${new Date(pdt(q.d)).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}, ${q.s.slice(0,5)}–${q.e.slice(0,5)}.`)},()=>plForm(p))}}}
 /* Repeating shifts as a calendar: the days your repeats fall on are filled in each job's colour. Tap a day to edit its repeat
    (or start a new one from that day), or tap a repeat underneath. */
 function plPatList(m){const R=st.pat||[],D=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],t0=sod(Date.now());if(m==null){const t=new Date(t0);t.setDate(1);m=t.getTime()}
@@ -780,7 +782,8 @@ $('plc').addEventListener('click',e=>{const t=e.target.closest('[data-pm],[data-
  if(d.psdel){plSelDel();return}
  if(d.pv){PL.v=d.pv;PL.sel=null;try{localStorage.setItem('tg.plv',d.pv)}catch(x){}plRender();return}if(d.pl){PL.ln=(PL.ln||14)+14;plRender();return}
  if(d.pm!==undefined){if(d.pm==='0')PL.m=null;else{const m=new Date(plMonth());m.setMonth(m.getMonth()+ +d.pm);PL.m=m.getTime()}plRender()}
- else if(d.pa)plAddMenu();else if(d.pp)plPatList();else if(d.pd)plDay(+d.pd)});
+ else if(d.pa)plAddMenu();else if(d.pp)plPatList();else if(d.pd){const dd=+d.pd,O=plOcc(dd,nxd(dd)).filter(o=>sod(o.S)===dd&&o.st!=='skip');/* one planned shift still to come, nothing logged that day: straight to its edit form */
+  if(O.length===1&&O[0].S>Date.now()&&!all().some(x=>x.t!=='r'&&x.e>dd&&x.s<nxd(dd))&&!(st.active&&st.active<nxd(dd)&&dd>=sod(st.active))){const o=O[0];plForm(Object.assign(o.pat?{d:o.d,j:o.j,s:o.s,e:o.e,br:o.br,bp:o.bp,dr:o.dr,rv:o.rv,fromPat:o.oid}:Object.assign({},(st.plan||[]).find(x=>x.id===o.oid)),{direct:1}));return}plDay(dd)}});
 $('plc').addEventListener('click',e=>{if(e.target.closest('[data-owe]'))wrDetail()});
 if(typeof KEEP!=='undefined')['plan','pat','plx','pls','rota','plxc'].forEach(k=>{if(!KEEP.includes(k))KEEP.push(k)});
 
