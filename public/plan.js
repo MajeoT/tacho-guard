@@ -966,31 +966,38 @@ function pastList(){const n=Date.now(),td=sod(n),J=jobs(),dw=d=>new Date(d).toLo
   const bk=L.b.brk,T=tc(r),wk=L.b.out.filter(x=>x[2]!=='p').reduce((q,x)=>q+x[1]-x[0],0),bm=t=>t<H?Math.round(t/M)+' min':fmt(t);
   return `${bk.length?`Breaks ${bk.map(x=>bm(x[1]-x[0])+' at '+hm(x[0])).join(', ')}`:'No breaks'} · ${fmt(wk)} worked${T?', '+fmt(L.b.D)+' driving':''}${r.z&&r.z.P&&r.ch?` · <span class="warn">the ${fmt(r.z.P)} of POA becomes break time</span>`:''}
    ${L.bad.length?`<div class="bad">⚠ ${L.bad.map((t,k)=>k?t:t[0].toUpperCase()+t.slice(1)).join('; ')}.</div>`:L.warn.length?'':`<div class="ok">✓ No rules broken</div>`}${L.warn.length?`<div class="bad">⚠ ${L.warn.join(' ')}</div>`:''}`};
- const row=(r,i)=>{const L=look(r),T=tc(r),st0=r.ch?(r.z?'Changed':r.s?'New':'Cleared'):r.z?'Logged':'',lk=!!r.lock;
-  const auto=L&&r.W==null&&!L.err.length?L.e-L.s-L.b.brk.reduce((q,x)=>q+x[1]-x[0],0)-L.b.D:-1;
-  return `<div class="qlr${r.ch?' ch':''}${L&&(L.err.length||L.bad.length)?' bd':''}" id="qlr${i}"><div class="qlh"><b>${dw(r.d)}</b>${!r.s&&!r.ch&&!r.lock?`<span class="qle">${r.o?`planned ${r.o.s.slice(0,5)}–${r.o.e.slice(0,5)}`:r.z?'':'not logged'}</span>`:''}${st0?`<span class="qls${r.ch?' on':''}">${st0}</span>`:''}<span class="qla">
-   ${!lk&&!r.s?`<button type="button" class="fchip" data-k="qw:${i}">+ Worked</button>`:''}${!lk&&r.s?`<button type="button" class="qlx hit" data-k="qc:${i}" aria-label="Clear ${dw(r.d)}">✕</button>`:''}${r.ch&&r.z?`<button type="button" class="qlx hit" data-k="qu:${i}" aria-label="Put ${dw(r.d)} back as it was">↺</button>`:''}${!r.ch&&r.lock!=='now'&&(r.z||r.lock)?`<button type="button" class="qlx hit" data-k="qf:${i}" aria-label="Fill in ${dw(r.d)} in detail">⋯</button>`:''}</span></div>
-   ${r.s&&!lk?`<div class="qlg"><label><span>Start</span><input type="time" data-ql="s:${i}" value="${r.s}"></label><label><span>Finish</span><input type="time" data-ql="e:${i}" value="${r.e}"></label>
-   ${T?`<label><span>Driving</span><select data-ql="D:${i}">${opts(r.D,15*H)}</select></label>`:''}<label><span>Other work</span><select data-ql="W:${i}">${opts(r.W,18*H,auto)}</select></label></div>
+ /* each day is one line (times, driving, other work and a tick or warning); tap it to open the boxes. One day open at a time. */
+ const sh=t=>Math.floor(t/H)+':'+String(Math.round(t%H/M)).padStart(2,'0'),dd=d=>{const x=new Date(d);return `<b><small>${x.toLocaleDateString('en-GB',{weekday:'short'})}</small>${x.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</b>`};
+ const row=(r,i)=>{const L=look(r),T=tc(r),lk=!!r.lock,st0=r.ch?(r.z?(r.s?'Changed':'Cleared'):r.s?'New':''):'',bad=L&&(L.err.length||L.bad.length||L.warn.length),op=r.op&&!lk;
+  const wk=L?L.b.out.filter(x=>x[2]==='w').reduce((q,x)=>q+x[1]-x[0],0):0;
+  const sum=lk?`<span class="qle">${r.lock==='two'?'two shifts · open in detail':'shift running now'}</span>`
+   :L?`<span class="qlv">${r.s}–${r.e}</span><span class="qln">${T?`<i aria-label="Driving">🚛</i>${sh(L.b.D)}`:''}<i title="Other work">⚒</i>${sh(wk)}</span><span class="qlk ${bad?'bad':'ok'}" aria-label="${bad?'Needs checking':'No rules broken'}">${bad?'⚠':'✓'}</span>`
+   :`<span class="qle">${r.ch?'cleared: left as rest':r.o?`planned ${r.o.s.slice(0,5)}–${r.o.e.slice(0,5)}`:'not logged'}</span>`;
+  const canOpen=!lk&&(r.s||r.ch);
+  return `<div class="qlr${r.ch?' ch':''}${bad&&L&&L.err.length?' bd':''}${op?' op':''}" id="qlr${i}"><div class="qlh">${canOpen||lk?`<button type="button" class="qlt" data-k="${lk?'qf':'qo'}:${i}" aria-expanded="${op?'true':'false'}">`:'<div class="qlt">'}${dd(r.d)}${sum}${st0?`<span class="qlq">${st0}</span>`:''}${canOpen||lk?`<span class="qlc" aria-hidden="true">${lk?'›':op?'▴':'▾'}</span></button>`:'</div>'}${!lk&&!r.s&&!r.ch?`<button type="button" class="fchip" data-k="qw:${i}">+ Worked</button>`:''}</div>
+   ${op&&r.s?`<div class="qlg"><label><span>Start</span><input type="time" data-ql="s:${i}" value="${r.s}"></label><label><span>Finish</span><input type="time" data-ql="e:${i}" value="${r.e}"></label>
+   ${T?`<label><span>Driving</span><select data-ql="D:${i}">${opts(r.D,15*H)}</select></label>`:''}<label><span>Other work</span><select data-ql="W:${i}">${opts(r.W,18*H,1)}</select></label></div>
    ${J.length>1?`<label class="qlj"><span>Job</span><select data-ql="j:${i}">${J.map(x=>`<option value="${x.id}"${x.id===r.j?' selected':''}>${esc(x.n)}</option>`).join('')}</select></label>`:''}`:''}
-   <div class="qli">${info(r,!lk&&r.s?L:null)}</div></div>`};
+   ${op?`<div class="qli">${info(r,r.s?L:null)}</div><div class="qlb">${r.s?`<button type="button" class="qlx" data-k="qc:${i}">Clear day</button>`:''}${r.ch&&r.z?`<button type="button" class="qlx" data-k="qu:${i}">Undo changes</button>`:''}${!r.ch&&r.z?`<button type="button" class="qlx" data-k="qf:${i}">In detail ›</button>`:''}</div>`:L&&L.err.length?`<div class="qli"><span class="bad">⚠ ${L.err[0]}</span></div>`:''}</div>`};
  const foot=()=>{const C=R.filter(r=>r.ch),bad=C.some(r=>{const L=look(r);return L&&L.err.length}),b=MO.querySelector('[data-k="ok"]');if(!b)return;b.disabled=!C.length||bad;
   b.textContent=C.length?`Save ${C.length} day${C.length>1?'s':''}`:'Save';const m=$('qlm');if(m)m.textContent=bad?'Fix the days marked in red to save.':C.length?'':'Change a day to save it.'};
  const bind=()=>{MO.querySelectorAll('[data-ql]').forEach(el=>{if(el.dataset.qb)return;el.dataset.qb=1;el.onchange=()=>{const[f,i]=el.dataset.ql.split(':'),r=R[+i];
-   if(f==='s'||f==='e'){if(!el.value)return;/* other work set by hand keeps the breaks as they were: it takes the time the day grew or shrank by */const a=span(r);r[f]=el.value;const b=span(r);if(r.W!=null&&a&&b)r.W=Math.max(0,r.W+(b[1]-b[0])-(a[1]-a[0]))}else if(f==='j'){r.j=el.value}else{const v=el.value==='a'?null:(+el.value)*M;r[f]=f==='D'?(v||0):v}
+   if(f==='s'||f==='e'){if(!el.value)return;/* other work set by hand keeps the breaks as they were: it takes the time the day grew or shrank by */const a=span(r);r[f]=el.value;const b=span(r);if(r.W!=null&&a&&b){if(r.wh)r.W=Math.max(0,r.W+(b[1]-b[0])-(a[1]-a[0]));else r.W=null}}else if(f==='j'){r.j=el.value}else{const v=el.value==='a'?null:(+el.value)*M;r[f]=f==='D'?(v||0):v;/* other work taken from the log (not set here) goes back to Auto when the driving changes, so the two never clash */if(f==='W')r.wh=1;else if(f==='D'&&!r.wh)r.W=null}
    r.ch=true;upd(+i,false)}})};
  /* a row redrawn: the boxes kept (so a box keeps its focus) unless what shows changes */
  const upd=(i,full)=>{const el=$('qlr'+i);if(!el)return;const r=R[i];if(full){el.outerHTML=row(r,i)}else{const t=document.createElement('div');t.innerHTML=row(r,i);const nw=t.firstElementChild;
-   el.className=nw.className;el.querySelector('.qlh').innerHTML=nw.querySelector('.qlh').innerHTML;el.querySelector('.qli').innerHTML=nw.querySelector('.qli').innerHTML;
+   el.className=nw.className;el.querySelector('.qlh').innerHTML=nw.querySelector('.qlh').innerHTML;['.qli','.qlb'].forEach(c=>{const a=el.querySelector(c),b=nw.querySelector(c);if(a&&b)a.innerHTML=b.innerHTML});
    const ws=el.querySelector('[data-ql^="W:"]'),wn=nw.querySelector('[data-ql^="W:"]');if(ws&&wn)ws.innerHTML=wn.innerHTML}
   bind();foot()};
  const fill=r=>{/* a worked day starts as planned, else a normal day (above), with your usual driving */const o=r.o;r.s=o?o.s.slice(0,5):s0;r.e=o?o.e.slice(0,5):plAddM(r.s,st.plLen||720);
   r.D=tc(r)?(o&&o.dr!=null?r15(o.dr*H):dDef):0;r.W=null;r.ch=true};
- const reg=()=>{R.forEach((r,i)=>{mcb['qw:'+i]=()=>{fill(r);upd(i,true);const b=$('qlr'+i);if(b){const x=b.querySelector('input');if(x)x.focus()}};
-   mcb['qc:'+i]=()=>{r.s='';r.e='';r.D=0;r.W=null;r.ch=!!r.z;upd(i,true)};
-   mcb['qu:'+i]=()=>{r.s=hmv(r.z.s);r.e=hmv(r.z.e);r.D=r.z.D;r.W=r.z.W;r.ch=false;upd(i,true)};
+ const only=i=>{R.forEach((q,k)=>{if(k!==i&&q.op){q.op=false;upd(k,true)}})};
+ const reg=()=>{R.forEach((r,i)=>{mcb['qo:'+i]=()=>{r.op=!r.op;if(r.op)only(i);upd(i,true);const b=$('qlr'+i);if(b&&r.op)b.scrollIntoView({block:'nearest'})};
+   mcb['qw:'+i]=()=>{fill(r);r.op=true;only(i);upd(i,true);const b=$('qlr'+i);if(b){const x=b.querySelector('input');if(x)x.focus()}};
+   mcb['qc:'+i]=()=>{r.s='';r.e='';r.D=0;r.W=null;r.ch=!!r.z;if(!r.ch)r.op=false;upd(i,true)};
+   mcb['qu:'+i]=()=>{r.s=hmv(r.z.s);r.e=hmv(r.z.e);r.D=r.z.D;r.W=r.z.W;r.ch=false;r.wh=0;upd(i,true)};
    mcb['qf:'+i]=()=>{if(R.some(q=>q.ch)){const m=$('qlm');if(m)m.textContent='Save or cancel the days you changed first, then open a day in detail.';return}moX();tkDrops(r.d)}})};
- const draw=()=>{mo(`<h3>Past Shifts</h3><p>Tap <b>+ Worked</b> on a day, then set rough times and driving. Breaks go where the rules need them. Set other work yourself and the time left is break.</p>
+ const draw=()=>{mo(`<h3>Past Shifts</h3><p class="note" style="margin:0 0 4px">Tap a day to change it, or <b>+ Worked</b> to add one. 🚛 driving · ⚒ other work. Breaks go where the rules need them.</p>
   <div class="qll">${R.map(row).join('')}</div>${R.length<56?`<button type="button" class="tg" data-k="more" style="width:100%;margin:6px 0">Show 14 earlier days</button>`:''}
   <p class="note" id="qlm" style="margin:6px 0"></p><button class="tg big fpri" data-k="ok" disabled>Save</button><button class="tg big" data-k="no">Cancel</button>`);
   mcb={no:moX,ok:save1,more:()=>{const y=MO.scrollTop;days=Math.min(56,days+14);mkRows();reg();const L=MO.querySelector('.qll');L.insertAdjacentHTML('beforeend',R.slice(L.children.length).map((r,k)=>row(r,L.children.length+k)).join(''));
